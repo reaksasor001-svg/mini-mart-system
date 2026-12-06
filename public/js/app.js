@@ -44,12 +44,7 @@
       { id: "E-202", title: "Paper shopping bags", category: "Supplies", amount: 32, date: dateOffset(-2), note: "" },
       { id: "E-201", title: "Front window repair", category: "Maintenance", amount: 65, date: dateOffset(-4), note: "" }
     ],
-    employees: [
-      { id: "EMP-01", name: "Jamie Davis", email: "jamie@marketstreet.com", role: "Owner", status: "Active" },
-      { id: "EMP-02", name: "Alex Morgan", email: "alex@marketstreet.com", role: "Manager", status: "Active" },
-      { id: "EMP-03", name: "Sam Rivera", email: "sam@marketstreet.com", role: "Staff", status: "Active" },
-      { id: "EMP-04", name: "Taylor Kim", email: "taylor@marketstreet.com", role: "Staff", status: "Invited" }
-    ],
+    employees: [],
     approvals: []
   };
   const loadData = () => {
@@ -61,7 +56,7 @@
         ...initialData,
         ...parsed,
         approvals: Array.isArray(parsed.approvals) ? parsed.approvals : [],
-        employees: (parsed.employees || initialData.employees).map((employee) => ({ ...employee, role: normalizeRole(employee.role) }))
+        employees: [],
       };
     } catch (error) {
       console.error("Could not load saved MiniMart demo data:", error);
@@ -87,7 +82,7 @@
   const savedProfile = loadProfile();
   const linkedEmployee = savedData.employees.find((employee) => employee.email.toLowerCase() === savedProfile.email.toLowerCase());
   if (!savedProfile.photo && linkedEmployee?.photo) savedProfile.photo = linkedEmployee.photo;
-  const state = { ...savedData, profile: savedProfile, storeId: demoStores.some((store) => store.id === savedData.storeId) ? savedData.storeId : demoStores[0].id, page: "dashboard", cart: [], payment: "Cash", productFilter: "All categories", inventoryFilter: "All stock", posFilter: "All", queries: {}, saleRange: "all", reportRange: "week" };
+  const state = { ...savedData, profile: savedProfile, employeeLoadError: "", storeId: demoStores.some((store) => store.id === savedData.storeId) ? savedData.storeId : demoStores[0].id, page: "dashboard", cart: [], payment: "Cash", productFilter: "All categories", inventoryFilter: "All stock", posFilter: "All", queries: {}, saleRange: "all", reportRange: "week" };
   const currentStore = () => demoStores.find((store) => store.id === state.storeId) || demoStores[0];
   const labels = { dashboard: "Overview", products: "Products", inventory: "Inventory", pos: "Point of sale", sales: "Sales history", expenses: "Expenses", reports: "Reports", employees: "Team members", approvals: "Approvals" };
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -136,7 +131,7 @@
   const timeLabel = (date) => new Date(date).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   const persist = () => {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ products: state.products, sales: state.sales, expenses: state.expenses, employees: state.employees, approvals: state.approvals, storeId: state.storeId }));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ products: state.products, sales: state.sales, expenses: state.expenses, approvals: state.approvals, storeId: state.storeId }));
     } catch (error) {
       console.error("Could not save MiniMart demo data:", error);
       toast("Changes could not be saved in this browser.");
@@ -311,7 +306,8 @@
     const employees = state.employees.filter((employee) => `${employee.name} ${employee.email} ${employee.role}`.toLowerCase().includes(query));
     return `${pageHeading("Team members", "Manage the people who make your store feel like home.", `<button class="button button-primary" data-action="add-employee"><span class="button-icon">＋</span>Add team member</button>`)}
       <div class="page-toolbar"><div class="filter-row">${searchBox("Search team")}</div><span class="panel-subtitle">${state.employees.length} team members</span></div>
-      <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Team member</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${employees.map((employee) => `<tr><td><div class="product-name-cell"><span class="employee-avatar">${avatarContent(employee.name, employee.photo)}</span><strong>${escapeHTML(employee.name)}</strong></div></td><td>${escapeHTML(employee.email)}</td><td><span class="pill pill-gray">${escapeHTML(employee.role)}</span></td><td><span class="pill ${employee.status === "Active" ? "pill-green" : "pill-yellow"}">${escapeHTML(employee.status)}</span></td><td><button class="table-action" data-action="edit-employee" data-id="${escapeHTML(employee.id)}" aria-label="Edit team member">···</button></td></tr>`).join("") || emptyRow(5, "No team members found.")}</tbody></table></div></section><p class="panel-subtitle" style="margin-top:12px">Team accounts are demo records. Login credentials are not created in this prototype.</p>`;
+      ${state.employeeLoadError ? `<p class="login-message" role="alert">${escapeHTML(state.employeeLoadError)}</p>` : ""}
+      <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Team member</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${employees.map((employee) => `<tr><td><div class="product-name-cell"><span class="employee-avatar">${avatarContent(employee.name, employee.photo)}</span><strong>${escapeHTML(employee.name)}</strong></div></td><td>${escapeHTML(employee.email)}</td><td><span class="pill pill-gray">${escapeHTML(employee.role)}</span></td><td><span class="pill pill-green">Active</span></td><td><button class="table-action" data-action="edit-employee" data-id="${escapeHTML(employee.id)}" aria-label="Edit team member">···</button></td></tr>`).join("") || emptyRow(5, state.employeeLoadError ? "Team accounts could not be loaded." : query ? "No team members match your search." : "No staff accounts yet. Add a team member to give them login access.")}</tbody></table></div></section><p class="panel-subtitle" style="margin-top:12px">Create Manager and Staff logins here. Share temporary passwords privately and ask each person to change theirs from Account after signing in.</p>`;
   }
 
   function approvalsPage() {
@@ -495,27 +491,39 @@
       toast("Only the Owner can manage team members.");
       return;
     }
-    const item = employee || { name: "", email: "", role: "Staff", status: "Invited" };
-    showModal(employee ? "Edit team member" : "Add a team member", "Assign a role. Staff changes need Manager approval.", `<div class="form-grid">${photoField(item.photo)}${field("Full name", "name", item.name)}${field("Email address", "email", item.email, "email", true, 'autocomplete="off"')}${selectField("Role", "role", ["Owner", "Manager", "Staff"], item.role)}${selectField("Status", "status", ["Active", "Invited"], item.status)}<p class="panel-subtitle full" style="grid-column:1/-1">Demo only: this does not create login credentials.</p></div>${employee && employee.role !== "Owner" ? `<button type="button" class="button button-danger" style="margin-top:12px" data-action="delete-employee" data-id="${escapeHTML(employee.id)}">Remove team member</button>` : ""}`, (form) => {
-      const entry = { id: item.id || `EMP-${String(Date.now()).slice(-5)}`, name: String(form.get("name")).trim(), email: String(form.get("email")).trim(), role: String(form.get("role")), status: String(form.get("status")), photo: String(form.get("photoData") || item.photo || "") };
-      if (!entry.name || !entry.email) { toast("Enter a name and a valid email address."); return false; }
-      if (state.employees.some((person) => person.email.toLowerCase() === entry.email.toLowerCase() && person.id !== employee?.id)) {
-        toast("That email already belongs to a team member.");
-        return false;
+    const item = employee || { name: "", email: "", role: "Staff" };
+    const passwordField = field(employee ? "Reset password (optional)" : "Temporary password", "password", "", "password", !employee, 'minlength="8" maxlength="72" autocomplete="new-password"');
+    const note = employee
+      ? "Leave the password blank to keep it unchanged. Only the Owner can reset a team member’s password."
+      : "Use at least 8 characters. Share this temporary password privately; the employee can change it from Account after signing in.";
+    showModal(employee ? "Edit team account" : "Create a team account", "This creates real sign-in access for the selected role.", `<div class="form-grid">${field("Full name", "name", item.name)}${field("Email address", "email", item.email, "email", true, 'autocomplete="off"')}${selectField("Role", "role", ["Manager", "Staff"], item.role)}${passwordField}<p class="panel-subtitle full" style="grid-column:1/-1">${escapeHTML(note)}</p></div>${employee ? `<button type="button" class="button button-danger" style="margin-top:12px" data-action="delete-employee" data-id="${escapeHTML(employee.id)}">Remove team account</button>` : ""}`, async (form) => {
+      const payload = {
+        name: String(form.get("name")).trim(),
+        email: String(form.get("email")).trim(),
+        role: String(form.get("role"))
+      };
+      const password = String(form.get("password") || "");
+      if (password) payload.password = password;
+
+      const response = await fetch(employee ? `/api/auth/users/${encodeURIComponent(employee.id)}` : "/api/auth/users", {
+        method: employee ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload)
+      });
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (error) {
+        if (response.status !== 204) throw new Error("The account service returned an unreadable response.");
       }
-      if (entry.role === "Staff") {
-        state.approvals.unshift(createApproval("employee", { action: employee ? "update" : "create", employee: entry }, employee ? `Update ${entry.name}` : `Add ${entry.name} to the team`, `${entry.email} · requested role: ${entry.role}`));
-        persist();
-        render();
-        toast("Team change sent to a Manager for approval.");
-        return;
-      }
-      if (employee) state.employees = state.employees.map((person) => person.id === employee.id ? entry : person);
-      else state.employees.unshift(entry);
-      persist();
+      if (!response.ok) throw new Error(data.error || "The team account could not be saved.");
+      const account = { ...data.user, id: data.user.id, status: "Active" };
+      if (employee) state.employees = state.employees.map((person) => person.id === employee.id ? account : person);
+      else state.employees.push(account);
+      state.employeeLoadError = "";
       render();
-      toast(employee ? "Team member updated." : entry.role === "Manager" ? "Manager added." : "Owner added.");
-    }, employee ? "Save changes" : "Add member");
+      toast(employee ? "Team account updated." : `${account.role} account created. They can now sign in.`);
+    }, employee ? "Save account" : "Create account");
   }
   function checkoutModal() {
     if (!state.cart.length) return;
@@ -551,8 +559,32 @@
   }
   function accountModal() {
     const store = currentStore();
-    showModal("Your account", "Profile details for this store workspace.", `<div class="account-profile"><span class="account-avatar">${avatarContent(state.profile.name, state.profile.photo)}</span><div><strong>${escapeHTML(state.profile.name)}</strong><small>${escapeHTML(state.profile.role)}</small></div><button type="button" class="button button-small" data-action="edit-profile">Edit profile</button></div><div class="account-details"><div><small>Email address</small><strong>${escapeHTML(state.profile.email)}</strong></div><div><small>Store</small><strong>${escapeHTML(store.name)} · ${escapeHTML(store.location)}</strong></div><div><small>Account access</small><strong>Demo role — store features use browser demo data</strong></div></div><button type="button" class="button button-danger" data-action="logout">Sign out</button>`, () => true, "Done");
+    showModal("Your account", "Profile details for this store workspace.", `<div class="account-profile"><span class="account-avatar">${avatarContent(state.profile.name, state.profile.photo)}</span><div><strong>${escapeHTML(state.profile.name)}</strong><small>${escapeHTML(state.profile.role)}</small></div><button type="button" class="button button-small" data-action="edit-profile">Edit profile</button></div><div class="account-details"><div><small>Email address</small><strong>${escapeHTML(state.profile.email)}</strong></div><div><small>Store</small><strong>${escapeHTML(store.name)} · ${escapeHTML(store.location)}</strong></div><div><small>Account access</small><strong>Verified sign-in account</strong></div></div><button type="button" class="button" data-action="change-password">Change password</button><button type="button" class="button button-danger" data-action="logout">Sign out</button>`, () => true, "Done");
     $(".modal-actions button:first-child", $("#modal-root")).textContent = "Close";
+  }
+  function changePasswordModal() {
+    showModal("Change password", "Verify your current password before choosing a new one.", `<div class="form-grid">${field("Current password", "currentPassword", "", "password", true, 'autocomplete="current-password"')}${field("New password", "newPassword", "", "password", true, 'minlength="8" maxlength="72" autocomplete="new-password"')}${field("Confirm new password", "confirmPassword", "", "password", true, 'minlength="8" maxlength="72" autocomplete="new-password"')}</div>`, async (form) => {
+      const currentPassword = String(form.get("currentPassword"));
+      const newPassword = String(form.get("newPassword"));
+      if (newPassword !== String(form.get("confirmPassword"))) {
+        toast("The new passwords do not match.");
+        return false;
+      }
+      const response = await fetch("/api/auth/password", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (error) {
+        throw new Error("The account service returned an unreadable response.");
+      }
+      if (!response.ok) throw new Error(data.error || "Your password could not be changed.");
+      toast("Password changed successfully.");
+      return true;
+    }, "Change password");
   }
   async function signOut() {
     try {
@@ -711,12 +743,64 @@
     URL.revokeObjectURL(url);
     toast("Your CSV export is ready.");
   }
+  async function removeTeamAccount(id) {
+    if (!canManage()) {
+      toast("Only the Owner can manage team accounts.");
+      return;
+    }
+    if (!window.confirm("Remove this team account? They will no longer be able to sign in.")) return;
+    try {
+      const response = await fetch(`/api/auth/users/${encodeURIComponent(id)}`, { method: "DELETE", headers: { Accept: "application/json" } });
+      if (!response.ok) {
+        let data = {};
+        try {
+          data = await response.json();
+        } catch (error) {
+          data = {};
+        }
+        throw new Error(data.error || "The team account could not be removed.");
+      }
+      state.employees = state.employees.filter((person) => person.id !== id);
+      render();
+      $("#modal-root").innerHTML = "";
+      toast("Team account removed. Their login has been disabled.");
+    } catch (error) {
+      console.error("Could not remove the team account:", error);
+      toast(error instanceof Error ? error.message : "The team account could not be removed.");
+    }
+  }
+  async function loadTeamAccounts() {
+    try {
+      const response = await fetch("/api/auth/users", { headers: { Accept: "application/json" } });
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (error) {
+        throw new Error("The account service returned an unreadable response.");
+      }
+      if (!response.ok) throw new Error(data.error || "Team accounts could not be loaded.");
+      if (!Array.isArray(data.users)) throw new Error("The account service returned an invalid team list.");
+      state.employees = data.users.map((user) => ({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: normalizeRole(user.role),
+        status: "Active"
+      }));
+      state.employeeLoadError = "";
+    } catch (error) {
+      console.error("Could not load team accounts:", error);
+      state.employees = [];
+      state.employeeLoadError = error instanceof Error ? error.message : "Team accounts could not be loaded.";
+    }
+  }
   function handleAction(button) {
     const { action, id, storeId } = button.dataset;
     if (action === "menu") $("#sidebar").classList.toggle("open");
     else if (action === "store-switch") toggleStoreMenu();
     else if (action === "select-store") selectStore(storeId);
     else if (action === "account") accountModal();
+    else if (action === "change-password") changePasswordModal();
     else if (action === "logout") signOut();
     else if (action === "notifications") toggleNotifications();
     else if (action === "close-notifications") closeNotifications(true);
@@ -747,10 +831,8 @@
       if (window.confirm("Delete this expense record?")) { state.expenses = state.expenses.filter((expense) => expense.id !== id); persist(); render(); toast("Expense removed."); }
     } else if (action === "add-employee") employeeForm();
     else if (action === "edit-employee") { const item = state.employees.find((person) => person.id === id); if (item) employeeForm(item); }
-    else if (action === "delete-employee") {
-      if (!canManage()) { toast("Only the Owner can manage team members."); return; }
-      if (window.confirm("Remove this team member?")) { state.employees = state.employees.filter((person) => person.id !== id); persist(); $("#modal-root").innerHTML = ""; render(); toast("Team member removed."); }
-    } else if (action === "approve-request") reviewApproval(id, "approve");
+    else if (action === "delete-employee") removeTeamAccount(id);
+    else if (action === "approve-request") reviewApproval(id, "approve");
     else if (action === "reject-request") reviewApproval(id, "reject");
     else if (action === "cart-add") {
       if (!rolePages[state.profile.role].includes("pos")) { toast("Your role can’t use the point of sale."); return; }
@@ -880,6 +962,7 @@
       const linkedEmployee = state.employees.find((employee) => employee.email.toLowerCase() === data.user.email.toLowerCase());
       const photo = savedProfile.email.toLowerCase() === data.user.email.toLowerCase() ? savedProfile.photo : linkedEmployee?.photo;
       state.profile = { ...state.profile, name: data.user.name, email: data.user.email, role: normalizeRole(data.user.role), photo };
+      if (state.profile.role === "Owner") await loadTeamAccounts();
       render();
     } catch (error) {
       console.error("Could not verify the MiniMart account session:", error);

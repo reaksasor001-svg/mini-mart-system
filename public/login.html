@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#193a2d" />
     <title>Sign in — MiniMart</title>
-    <link rel="stylesheet" href="./css/login.css?v=20261206-auth2" />
+    <link rel="stylesheet" href="./css/login.css?v=20261206-auth4" />
   </head>
   <body>
     <main class="login-layout">
@@ -32,6 +32,13 @@
               <label for="name">Full name</label>
               <input id="name" name="name" type="text" placeholder="Your name" autocomplete="name" minlength="2" maxlength="80" />
             </div>
+            <div class="auth-field" id="roleField" hidden>
+              <label for="role">Account role</label>
+              <select id="role" name="role" disabled>
+                <option value="Staff">Staff</option>
+                <option value="Manager">Manager</option>
+              </select>
+            </div>
             <label for="email">Email address</label>
             <input id="email" name="email" type="email" placeholder="you@yourstore.com" autocomplete="username" required />
             <div class="password-label"><label for="password">Password</label></div>
@@ -44,10 +51,11 @@
             <button type="submit" class="sign-in-button" id="submitButton">Create owner account <span>→</span></button>
           </form>
           <p class="login-footer" id="loginFooter"></p>
+          <p class="login-footer account-switch" id="accountSwitch" hidden><span id="accountSwitchText">New to MiniMart?</span> <a href="#" id="accountSwitchLink">Create an account</a></p>
         </div>
         <div class="side-footer"><span>© MiniMart · Store manager</span><a href="#" id="privacyLink">Privacy & security</a></div>
       </section>
     </main>
-    <script src="./js/login.js?v=20261206-auth2"></script>
+    <script src="./js/login.js?v=20261206-auth4"></script>
   </body>
 </html>

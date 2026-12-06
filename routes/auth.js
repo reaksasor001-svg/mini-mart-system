@@ -1,6 +1,7 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
 const User = require("../models/User");
 
 const router = express.Router();
@@ -73,6 +74,11 @@ function validateCredentials(name, email, password) {
   return "";
 }
 
+function requireOwner(req, res, next) {
+  if (req.user.role !== "Owner") return res.status(403).json({ error: "Only the Owner can manage team accounts." });
+  next();
+}
+
 router.get("/setup-status", async (req, res, next) => {
   try {
     res.json({ setupRequired: !(await User.exists({})) });
@@ -89,13 +95,17 @@ router.post("/register", async (req, res, next) => {
   if (validationError) return res.status(400).json({ error: validationError });
 
   try {
-    if (await User.exists({})) return res.status(409).json({ error: "Store setup is complete. Sign in with your account." });
+    const setupRequired = !(await User.exists({}));
+    const role = setupRequired ? "Owner" : req.body?.role;
+    if (!setupRequired && !["Manager", "Staff"].includes(role)) {
+      return res.status(400).json({ error: "Choose Manager or Staff for your account." });
+    }
     const passwordHash = await bcrypt.hash(password, 12);
-    const user = await User.create({ name, email, passwordHash, role: "Owner" });
+    const user = await User.create({ name, email, passwordHash, role });
     setSessionCookie(res, user._id);
     res.status(201).json({ user: publicUser(user) });
   } catch (error) {
-    if (error.code === 11000) return res.status(409).json({ error: "Store setup has already been completed." });
+    if (error.code === 11000) return res.status(409).json({ error: "That email is already in use or the Owner account was just created." });
     next(error);
   }
 });
@@ -121,6 +131,76 @@ router.get("/me", requireAuth, (req, res) => {
   res.json({ user: publicUser(req.user) });
 });
 
+router.get("/users", requireAuth, requireOwner, async (req, res, next) => {
+  try {
+    const users = await User.find({ role: { $in: ["Manager", "Staff"] } }).select("name email role createdAt").sort({ createdAt: 1 });
+    res.json({ users: users.map(publicUser) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post("/users", requireAuth, requireOwner, async (req, res, next) => {
+  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  const role = typeof req.body?.role === "string" ? req.body.role : "";
+  const validationError = validateCredentials(name, email, password);
+  if (validationError) return res.status(400).json({ error: validationError });
+  if (!["Manager", "Staff"].includes(role)) return res.status(400).json({ error: "Choose Manager or Staff for a team account." });
+
+  try {
+    const user = await User.create({ name, email, passwordHash: await bcrypt.hash(password, 12), role });
+    res.status(201).json({ user: publicUser(user) });
+  } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ error: "That email address already has an account." });
+    next(error);
+  }
+});
+
+router.patch("/users/:userId", requireAuth, requireOwner, async (req, res, next) => {
+  if (!mongoose.isValidObjectId(req.params.userId)) return res.status(404).json({ error: "Team account not found." });
+
+  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const role = typeof req.body?.role === "string" ? req.body.role : "";
+  const passwordProvided = Object.prototype.hasOwnProperty.call(req.body || {}, "password");
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  if (name.length < 2 || name.length > 80) return res.status(400).json({ error: "Enter a name between 2 and 80 characters." });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return res.status(400).json({ error: "Enter a valid email address." });
+  if (!["Manager", "Staff"].includes(role)) return res.status(400).json({ error: "Choose Manager or Staff for a team account." });
+  if (passwordProvided && password && (password.length < 8 || Buffer.byteLength(password, "utf8") > 72)) {
+    return res.status(400).json({ error: "Password must be 8-72 bytes long." });
+  }
+  if (passwordProvided && !password) return res.status(400).json({ error: "Enter a new password or leave the field blank." });
+
+  try {
+    const user = await User.findOne({ _id: req.params.userId, role: { $in: ["Manager", "Staff"] } });
+    if (!user) return res.status(404).json({ error: "Team account not found." });
+    user.name = name;
+    user.email = email;
+    user.role = role;
+    if (passwordProvided) user.passwordHash = await bcrypt.hash(password, 12);
+    await user.save();
+    res.json({ user: publicUser(user) });
+  } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ error: "That email address already has an account." });
+    next(error);
+  }
+});
+
+router.delete("/users/:userId", requireAuth, requireOwner, async (req, res, next) => {
+  if (!mongoose.isValidObjectId(req.params.userId)) return res.status(404).json({ error: "Team account not found." });
+
+  try {
+    const user = await User.findOneAndDelete({ _id: req.params.userId, role: { $in: ["Manager", "Staff"] } });
+    if (!user) return res.status(404).json({ error: "Team account not found." });
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.patch("/profile", requireAuth, async (req, res, next) => {
   const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
@@ -134,6 +214,27 @@ router.patch("/profile", requireAuth, async (req, res, next) => {
     res.json({ user: publicUser(req.user) });
   } catch (error) {
     if (error.code === 11000) return res.status(409).json({ error: "That email address is already in use." });
+    next(error);
+  }
+});
+
+router.patch("/password", requireAuth, async (req, res, next) => {
+  const currentPassword = typeof req.body?.currentPassword === "string" ? req.body.currentPassword : "";
+  const newPassword = typeof req.body?.newPassword === "string" ? req.body.newPassword : "";
+  if (!currentPassword) return res.status(400).json({ error: "Enter your current password." });
+  if (newPassword.length < 8 || Buffer.byteLength(newPassword, "utf8") > 72) {
+    return res.status(400).json({ error: "New password must be 8-72 bytes long." });
+  }
+
+  try {
+    const user = await User.findById(req.user._id).select("+passwordHash");
+    if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+      return res.status(400).json({ error: "Your current password is incorrect." });
+    }
+    user.passwordHash = await bcrypt.hash(newPassword, 12);
+    await user.save();
+    res.json({ message: "Password changed." });
+  } catch (error) {
     next(error);
   }
 });

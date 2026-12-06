@@ -43,6 +43,7 @@ a{color:inherit}
 .sign-in-button:hover{background:#205840}
 .login-message{min-height:14px;margin:2px 0 0;color:#9c6540;font-size:10px}
 .login-footer{text-align:center;color:#8d958f;font-size:10px;margin:22px 0 0}
+.login-footer.account-switch{margin-top:8px}
 .side-footer{width:min(100%,390px);display:flex;justify-content:space-between;gap:8px;padding-top:22px;color:#9aa19b;font-size:9px}
 .side-footer a{color:#78877b;font-size:9px}
 @media(max-width:760px){.login-layout{grid-template-columns:1fr}.login-visual{display:none}.login-side{padding:25px 22px}.mobile-brand{display:flex}.login-card{max-width:400px}.side-footer{max-width:400px}}
