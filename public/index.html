@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f7f2" />
+    <title>MiniMart — Store dashboard</title>
+    <link rel="stylesheet" href="./css/styles.css?v=20261206-9" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="#" data-page="dashboard" aria-label="MiniMart home">
+          <span class="brand-mark">m<span>.</span></span>
+          <span class="brand-copy"><strong>minimart</strong><small>STORE MANAGER</small></span>
+        </a>
+        <div class="store-switch-wrap">
+          <button class="store-switch" id="store-switch" type="button" data-action="store-switch" aria-label="Select store" aria-expanded="false" aria-controls="store-menu">
+            <span class="store-avatar" id="store-avatar">M</span>
+            <span class="store-copy"><strong id="store-name">Market Street</strong><small id="store-location">Downtown store</small></span>
+            <span class="switch-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="store-menu" id="store-menu" aria-label="Choose a store" hidden></div>
+        </div>
+        <span class="nav-label">WORKSPACE</span>
+        <nav class="main-nav" aria-label="Main navigation">
+          <button class="nav-link active" data-page="dashboard"><span class="nav-icon">⌂</span>Overview</button>
+          <button class="nav-link" data-page="products"><span class="nav-icon">▦</span>Products</button>
+          <button class="nav-link" data-page="inventory"><span class="nav-icon">▤</span>Inventory <span class="nav-badge" id="stock-badge">0</span></button>
+          <button class="nav-link" data-page="pos"><span class="nav-icon">▣</span>Point of sale <span class="nav-shortcut">⌘ K</span></button>
+          <button class="nav-link" data-page="sales"><span class="nav-icon">↗</span>Sales history</button>
+          <button class="nav-link" data-page="expenses"><span class="nav-icon">↙</span>Expenses</button>
+          <button class="nav-link" data-page="reports"><span class="nav-icon">▥</span>Reports</button>
+          <button class="nav-link" data-page="approvals"><span class="nav-icon">✓</span>Approvals <span class="nav-badge" id="approval-badge">0</span></button>
+          <span class="nav-label nav-label-spaced">MANAGE</span>
+          <button class="nav-link" data-page="employees"><span class="nav-icon">♙</span>Team members</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="help-card"><span class="help-spark">✳</span><strong>Need a hand?</strong><small>Your store is looking good. Need help setting things up?</small><button data-action="help">Visit help center <span>↗</span></button></div>
+          <button class="profile-button" data-action="account" aria-label="View Jamie Davis's account"><span class="profile-avatar">JD</span><span class="profile-copy"><strong>Jamie Davis</strong><small>Store owner</small></span><span class="profile-menu">···</span></button>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <button class="mobile-menu" data-action="menu" aria-label="Toggle menu">☰</button>
+          <div class="breadcrumbs"><span>Workspace</span><span class="crumb-slash">/</span><strong id="breadcrumb-current">Overview</strong></div>
+          <div class="topbar-actions"><span class="today-label" id="today-label"></span><div class="notification-anchor"><button class="icon-button notification-button" data-action="notifications" aria-label="Notifications" aria-expanded="false" aria-controls="notifications-popover">♧<i></i></button><section class="notification-popover" id="notifications-popover" role="dialog" aria-labelledby="notifications-title" hidden></section></div><span class="topbar-divider"></span><button class="topbar-avatar account-trigger" data-action="account" aria-label="View account">JD</button></div>
+        </header>
+        <section class="page-content" id="page-content" aria-live="polite"></section>
+      </main>
+    </div>
+    <div id="modal-root"></div>
+    <div id="toast-root" class="toast-root" aria-live="polite"></div>
+    <script src="./js/app.js?v=20261206-9"></script>
+  </body>
+</html>

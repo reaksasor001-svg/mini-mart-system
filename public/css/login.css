@@ -1,0 +1,48 @@
+:root{font-family:"Segoe UI",Arial,sans-serif;color:#27372d;background:#f7f8f5;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-width:320px;min-height:100vh}
+a{color:inherit}
+.login-layout{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}
+.login-visual{position:relative;overflow:hidden;padding:38px 9%;background:#193a2d;color:#eef6ef;display:flex;flex-direction:column;justify-content:space-between}
+.login-brand{display:flex;align-items:center;gap:10px;text-decoration:none;position:relative;z-index:1}
+.login-brand strong,.mobile-brand strong{font-size:20px;letter-spacing:-.6px}
+.login-brand-mark{height:39px;width:39px;border-radius:12px;background:#d6efdf;color:#245a40;display:grid;place-items:center;font-size:26px;font-weight:800;letter-spacing:-3px;padding-right:3px}
+.login-brand-mark span{color:#61a979}
+.visual-copy{max-width:470px;margin:6vh auto 5vh;position:relative;z-index:1}
+.visual-kicker,.login-eyebrow{font-size:10px;font-weight:700;letter-spacing:1.6px;color:#a8c7b2}
+.visual-copy h1{font-size:clamp(38px,5.1vw,64px);line-height:1.08;letter-spacing:-2.7px;margin:22px 0 15px}
+.visual-copy p{font-size:14px;line-height:1.8;color:#bed0c3;max-width:355px}
+.visual-quote{max-width:470px;margin:0 auto 2vh;padding:18px 0 0 18px;border-left:2px solid #7eb58f;position:relative;z-index:1}
+.visual-quote>span{font:700 33px Georgia,serif;color:#a5d7b1;line-height:.7}
+.visual-quote p{font-size:12px;color:#d9e8dd;margin:4px 0 10px}
+.visual-quote small{font-size:8px;letter-spacing:1.25px;color:#8eac98;font-weight:700}
+.visual-decoration{position:absolute;color:#ffffff09;font-size:260px;line-height:1}
+.decoration-one{right:-55px;top:17%}
+.decoration-two{left:-96px;bottom:4%;font-size:200px}
+.login-side{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:35px 7% 22px}
+.login-card{width:min(100%,390px);margin:auto 0}
+.mobile-brand{display:none;align-items:center;gap:9px;text-decoration:none;margin-bottom:38px}
+.login-eyebrow{color:#4d8a64}
+.login-card h2{font-size:26px;letter-spacing:-.9px;margin:12px 0 7px}
+.login-intro{font-size:12px;color:#8a938c;margin:0 0 22px}
+.demo-notice{display:flex;gap:10px;align-items:flex-start;border:1px solid #dfece2;background:#f0f7f1;border-radius:9px;padding:11px 12px;margin-bottom:21px;color:#39734f}
+.demo-notice>span{font-size:15px;margin-top:1px}
+.demo-notice p{font-size:10px;color:#66806d;line-height:1.55;margin:0}
+.demo-notice strong{color:#326c48}
+.login-card form{display:grid;gap:8px}
+.login-card form>label,.password-label label,.login-card .auth-field>label{font-size:10px;font-weight:600;color:#445149}
+.login-card .auth-field{display:grid;gap:8px}
+.password-label{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.password-label a,.login-footer a,.side-footer a{font-size:10px;color:#3e8058;text-decoration:none;font-weight:600}
+.login-card input,.login-card select{height:41px;width:100%;border:1px solid #e1e6e1;border-radius:7px;background:white;padding:0 11px;font-size:11px;color:#354239;outline:none}
+.login-card input:focus,.login-card select:focus{border-color:#6eaa80;box-shadow:0 0 0 3px #79b58d20}
+.login-card input::placeholder{color:#a6ada8}
+.role-label{margin-top:5px}
+.sign-in-button{height:42px;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#31795d;color:white;border:0;border-radius:7px;font-size:11px;font-weight:700;margin-top:8px;transition:background .15s}
+.sign-in-button:hover{background:#205840}
+.login-message{min-height:14px;margin:2px 0 0;color:#9c6540;font-size:10px}
+.login-footer{text-align:center;color:#8d958f;font-size:10px;margin:22px 0 0}
+.side-footer{width:min(100%,390px);display:flex;justify-content:space-between;gap:8px;padding-top:22px;color:#9aa19b;font-size:9px}
+.side-footer a{color:#78877b;font-size:9px}
+@media(max-width:760px){.login-layout{grid-template-columns:1fr}.login-visual{display:none}.login-side{padding:25px 22px}.mobile-brand{display:flex}.login-card{max-width:400px}.side-footer{max-width:400px}}

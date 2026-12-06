@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#193a2d" />
+    <title>Sign in — MiniMart</title>
+    <link rel="stylesheet" href="./css/login.css?v=20261206-auth2" />
+  </head>
+  <body>
+    <main class="login-layout">
+      <section class="login-visual">
+        <a class="login-brand" href="/"><span class="login-brand-mark">m<span>.</span></span><strong>minimart</strong></a>
+        <div class="visual-copy">
+          <span class="visual-kicker">A LITTLE STORE. A LOT OF HEART.</span>
+          <h1>Your store,<br />all in one place.</h1>
+          <p>Thoughtful tools to help your neighborhood shop thrive, one day at a time.</p>
+        </div>
+        <div class="visual-quote"><span>“</span><p>Good things happen when a community shops local.</p><small>YOUR FRIENDLY NEIGHBORHOOD STORE</small></div>
+        <span class="visual-decoration decoration-one">✳</span><span class="visual-decoration decoration-two">✳</span>
+      </section>
+      <section class="login-side">
+        <div class="login-card">
+          <a class="mobile-brand" href="/"><span class="login-brand-mark">m<span>.</span></span><strong>minimart</strong></a>
+          <span class="login-eyebrow" id="modeEyebrow">STORE SETUP</span>
+          <h2 id="modeTitle">Create your store account</h2>
+          <p class="login-intro" id="modeIntro">Set up the Owner account to get started.</p>
+          <div class="demo-notice"><span>✦</span><p><strong id="noticeTitle">Secure account setup</strong><br /><span id="noticeText">Your password is hashed before it is stored. The first account becomes the store Owner.</span></p></div>
+          <p id="setupStatus" class="login-message" role="status" aria-live="polite">Checking store setup…</p>
+          <form id="loginForm" hidden>
+            <div class="auth-field" id="nameField" hidden>
+              <label for="name">Full name</label>
+              <input id="name" name="name" type="text" placeholder="Your name" autocomplete="name" minlength="2" maxlength="80" />
+            </div>
+            <label for="email">Email address</label>
+            <input id="email" name="email" type="email" placeholder="you@yourstore.com" autocomplete="username" required />
+            <div class="password-label"><label for="password">Password</label></div>
+            <input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="new-password" minlength="8" maxlength="72" required />
+            <div class="auth-field" id="confirmField" hidden>
+              <label for="confirmPassword">Confirm password</label>
+              <input id="confirmPassword" name="confirmPassword" type="password" placeholder="Enter your password again" autocomplete="new-password" minlength="8" maxlength="72" />
+            </div>
+            <p id="message" class="login-message" role="status" aria-live="polite"></p>
+            <button type="submit" class="sign-in-button" id="submitButton">Create owner account <span>→</span></button>
+          </form>
+          <p class="login-footer" id="loginFooter"></p>
+        </div>
+        <div class="side-footer"><span>© MiniMart · Store manager</span><a href="#" id="privacyLink">Privacy & security</a></div>
+      </section>
+    </main>
+    <script src="./js/login.js?v=20261206-auth2"></script>
+  </body>
+</html>
