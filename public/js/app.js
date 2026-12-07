@@ -2,14 +2,15 @@
   const STORE_KEY = "minimart-demo-v1";
   const PROFILE_KEY = "minimart-demo-profile-v1";
   const normalizeRole = (role) => {
-    if (role === "Owner" || role === "Manager" || role === "Staff") return role;
+    if (role === "Owner" || role === "Manager" || role === "Staff" || role === "Customer") return role;
     if (role === "Admin") return "Owner";
     return "Staff";
   };
   const rolePages = {
-    Owner: ["dashboard", "products", "inventory", "pos", "sales", "expenses", "reports", "employees", "approvals"],
-    Manager: ["reports", "approvals"],
-    Staff: ["products", "inventory", "pos"]
+    Owner: ["dashboard", "products", "inventory", "pos", "sales", "orders", "expenses", "reports", "employees", "approvals"],
+    Manager: ["reports", "orders", "approvals"],
+    Staff: ["products", "inventory", "pos", "orders", "employees"],
+    Customer: []
   };
   const dateOffset = (days) => {
     const date = new Date();
@@ -82,9 +83,9 @@
   const savedProfile = loadProfile();
   const linkedEmployee = savedData.employees.find((employee) => employee.email.toLowerCase() === savedProfile.email.toLowerCase());
   if (!savedProfile.photo && linkedEmployee?.photo) savedProfile.photo = linkedEmployee.photo;
-  const state = { ...savedData, profile: savedProfile, employeeLoadError: "", storeId: demoStores.some((store) => store.id === savedData.storeId) ? savedData.storeId : demoStores[0].id, page: "dashboard", cart: [], payment: "Cash", productFilter: "All categories", inventoryFilter: "All stock", posFilter: "All", queries: {}, saleRange: "all", reportRange: "week" };
+  const state = { ...savedData, profile: savedProfile, employeeLoadError: "", orders: [], storeId: demoStores.some((store) => store.id === savedData.storeId) ? savedData.storeId : demoStores[0].id, page: "dashboard", cart: [], payment: "Cash", productFilter: "All categories", inventoryFilter: "All stock", posFilter: "All", queries: {}, saleRange: "all", reportRange: "week" };
   const currentStore = () => demoStores.find((store) => store.id === state.storeId) || demoStores[0];
-  const labels = { dashboard: "Overview", products: "Products", inventory: "Inventory", pos: "Point of sale", sales: "Sales history", expenses: "Expenses", reports: "Reports", employees: "Team members", approvals: "Approvals" };
+  const labels = { dashboard: "Overview", products: "Products", inventory: "Inventory", pos: "Point of sale", sales: "Sales history", orders: "Customer orders", expenses: "Expenses", reports: "Reports", employees: "Team members", approvals: "Approvals" };
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -156,6 +157,24 @@
     item.textContent = message;
     root.append(item);
     window.setTimeout(() => item.remove(), 2800);
+  };
+  const storeRequest = async (url, options = {}) => {
+    const response = await fetch(url, {
+      ...options,
+      headers: { Accept: "application/json", ...(options.body ? { "Content-Type": "application/json" } : {}), ...options.headers }
+    });
+    if (response.status === 204) {
+      if (!response.ok) throw new Error("The store could not complete that request.");
+      return {};
+    }
+    let data;
+    try {
+      data = await response.json();
+    } catch (error) {
+      throw new Error("The store returned an unreadable response.");
+    }
+    if (!response.ok) throw new Error(data.error || "The store could not complete that request.");
+    return data;
   };
   const setPage = (page) => {
     if (!labels[page]) return;
@@ -304,10 +323,12 @@
   function employeesPage() {
     const query = (state.queries.employees || "").toLowerCase();
     const employees = state.employees.filter((employee) => `${employee.name} ${employee.email} ${employee.role}`.toLowerCase().includes(query));
-    return `${pageHeading("Team members", "Manage the people who make your store feel like home.", `<button class="button button-primary" data-action="add-employee"><span class="button-icon">＋</span>Add team member</button>`)}
+    const canCreateAccount = canManage() || state.profile.role === "Staff";
+    const action = canCreateAccount ? `<button class="button button-primary" data-action="add-employee"><span class="button-icon">＋</span>${canManage() ? "Add team member" : "Create staff account"}</button>` : "";
+    return `${pageHeading("Team members", canManage() ? "Manage the people who make your store feel like home." : "Create additional Staff logins for your store.", action)}
       <div class="page-toolbar"><div class="filter-row">${searchBox("Search team")}</div><span class="panel-subtitle">${state.employees.length} team members</span></div>
       ${state.employeeLoadError ? `<p class="login-message" role="alert">${escapeHTML(state.employeeLoadError)}</p>` : ""}
-      <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Team member</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${employees.map((employee) => `<tr><td><div class="product-name-cell"><span class="employee-avatar">${avatarContent(employee.name, employee.photo)}</span><strong>${escapeHTML(employee.name)}</strong></div></td><td>${escapeHTML(employee.email)}</td><td><span class="pill pill-gray">${escapeHTML(employee.role)}</span></td><td><span class="pill pill-green">Active</span></td><td><button class="table-action" data-action="edit-employee" data-id="${escapeHTML(employee.id)}" aria-label="Edit team member">···</button></td></tr>`).join("") || emptyRow(5, state.employeeLoadError ? "Team accounts could not be loaded." : query ? "No team members match your search." : "No staff accounts yet. Add a team member to give them login access.")}</tbody></table></div></section><p class="panel-subtitle" style="margin-top:12px">Create Manager and Staff logins here. Share temporary passwords privately and ask each person to change theirs from Account after signing in.</p>`;
+      <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Team member</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${employees.map((employee) => `<tr><td><div class="product-name-cell"><span class="employee-avatar">${avatarContent(employee.name, employee.photo)}</span><strong>${escapeHTML(employee.name)}</strong></div></td><td>${escapeHTML(employee.email)}</td><td><span class="pill pill-gray">${escapeHTML(employee.role)}</span></td><td><span class="pill pill-green">Active</span></td><td>${canManage() ? `<button class="table-action" data-action="edit-employee" data-id="${escapeHTML(employee.id)}" aria-label="Edit team member">···</button>` : ""}</td></tr>`).join("") || emptyRow(5, state.employeeLoadError ? "Team accounts could not be loaded." : query ? "No team members match your search." : "No team accounts yet. Create a staff account to give them login access.")}</tbody></table></div></section><p class="panel-subtitle" style="margin-top:12px">${canManage() ? "Create Manager and Staff logins here. Share temporary passwords privately and ask each person to change theirs from Account after signing in." : "Staff accounts can create additional Staff logins only. Share temporary passwords privately and ask each person to change theirs after signing in."}</p>`;
   }
 
   function approvalsPage() {
@@ -318,7 +339,18 @@
       <section class="panel approvals-panel"><div class="panel-header"><div><h2 class="panel-title">Requests</h2><p class="panel-subtitle">Staff and owners can submit requests for Manager review.</p></div></div>${requests.length ? requests.map((request) => `<article class="approval-item"><div class="approval-copy"><div class="approval-title-row"><strong>${escapeHTML(request.title)}</strong><span class="pill ${request.status === "Pending" ? "pill-yellow" : request.status === "Approved" ? "pill-green" : "pill-gray"}">${escapeHTML(request.status)}</span></div><span class="approval-type">${escapeHTML(typeLabels[request.type] || "Request")} · ${escapeHTML(request.submittedBy)} · ${shortDate(request.submittedAt)} ${timeLabel(request.submittedAt)}</span><p>${escapeHTML(request.summary)}</p>${request.status !== "Pending" ? `<small class="approval-review">Reviewed by ${escapeHTML(request.reviewedBy || "Manager")}</small>` : ""}</div>${request.status === "Pending" && canApprove() ? `<div class="approval-actions"><button class="button button-small button-danger" data-action="reject-request" data-id="${escapeHTML(request.id)}">Reject</button><button class="button button-small button-primary" data-action="approve-request" data-id="${escapeHTML(request.id)}">Approve</button></div>` : ""}</article>`).join("") : '<div class="empty-state">No requests yet. New product, stock, and employee changes will appear here.</div>'}</section>`;
   }
 
-  const renderers = { dashboard, products: productsPage, inventory: inventoryPage, pos: posPage, sales: salesPage, expenses: expensesPage, reports: reportsPage, employees: employeesPage, approvals: approvalsPage };
+  function ordersPage() {
+    const orders = state.orders;
+    return `${pageHeading("Customer orders", "Track cash-on-delivery orders placed through the customer shop.", `<button class="button" data-action="refresh-orders">↻ &nbsp;Refresh</button>`)}
+      <div class="page-toolbar"><span class="panel-subtitle">${orders.length} recent orders</span></div>
+      <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Placed</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody>${orders.map((order) => {
+        const nextStatus = { Placed: "Processing", Processing: "Ready", Ready: "Completed" }[order.status];
+        const summary = order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ");
+        return `<tr><td><strong>#${escapeHTML(order.id.slice(-7).toUpperCase())}</strong></td><td>${escapeHTML(order.customerName)}<small style="display:block;color:#8b948d;margin-top:3px">${escapeHTML(order.customerEmail)}</small></td><td>${escapeHTML(summary)}</td><td>${shortDate(order.createdAt)} · ${timeLabel(order.createdAt)}</td><td><strong>${money(order.total)}</strong></td><td><span class="pill ${order.status === "Completed" ? "pill-green" : "pill-yellow"}">${escapeHTML(order.status)}</span></td><td>${nextStatus ? `<button class="button button-small button-primary" data-action="advance-order" data-id="${escapeHTML(order.id)}" data-status="${escapeHTML(order.status)}" data-next-status="${nextStatus}">Mark ${nextStatus.toLowerCase()}</button>` : ""}</td></tr>`;
+      }).join("") || emptyRow(7, "Customer orders will appear here.")}</tbody></table></div></section>`;
+  }
+
+  const renderers = { dashboard, products: productsPage, inventory: inventoryPage, pos: posPage, sales: salesPage, orders: ordersPage, expenses: expensesPage, reports: reportsPage, employees: employeesPage, approvals: approvalsPage };
   function updateStoreSwitcher() {
     const selected = currentStore();
     $("#store-avatar").textContent = selected.initial;
@@ -368,7 +400,7 @@
       link.style.display = allowedPages.includes(link.dataset.page) ? "flex" : "none";
       link.classList.toggle("active", link.dataset.page === state.page);
     });
-    $(".nav-label-spaced").style.display = canManage() ? "" : "none";
+    $(".nav-label-spaced").style.display = canManage() || state.profile.role === "Staff" ? "" : "none";
   }
 
   function showModal(title, subtitle, body, onSubmit, submitText = "Save changes") {
@@ -416,7 +448,7 @@
       return;
     }
     const item = product || { id: `P${String(Date.now()).slice(-4)}`, name: "", category: "Drinks", buy: "", price: "", quantity: 0, expires: dateOffset(180), emoji: "📦" };
-    showModal(product ? "Edit product" : "Add a product", state.profile.role === "Staff" ? "Submit product changes for Manager approval." : "Give this shelf item the details it needs.", `<div class="form-grid">${field("Product ID", "id", item.id)}${field("Product name", "name", item.name)}${selectField("Category", "category", [...new Set(["Drinks", "Snacks", "Dairy", "Produce", "Bakery", ...state.products.map((entry) => entry.category)])], item.category)}${field("Product emoji", "emoji", item.emoji || "📦")}${field("Purchase price ($)", "buy", item.buy, "number", true, 'min="0" step="0.01"')}${field("Selling price ($)", "price", item.price, "number", true, 'min="0" step="0.01"')}${field("Quantity", "quantity", item.quantity, "number", true, 'min="0" step="1"')}${field("Expiration date", "expires", item.expires, "date")}</div>${product && canManage() ? `<button type="button" class="button button-danger" style="margin-top:12px" data-action="delete-product" data-id="${escapeHTML(product.id)}">Delete product</button>` : ""}`, (form) => {
+    showModal(product ? "Edit product" : "Add a product", state.profile.role === "Staff" ? "Submit product changes for Manager approval." : "Give this shelf item the details it needs.", `<div class="form-grid">${field("Product ID", "id", item.id)}${field("Product name", "name", item.name)}${selectField("Category", "category", [...new Set(["Drinks", "Snacks", "Dairy", "Produce", "Bakery", ...state.products.map((entry) => entry.category)])], item.category)}${field("Product emoji", "emoji", item.emoji || "📦")}${field("Purchase price ($)", "buy", item.buy, "number", true, 'min="0" step="0.01"')}${field("Selling price ($)", "price", item.price, "number", true, 'min="0" step="0.01"')}${field("Quantity", "quantity", item.quantity, "number", true, 'min="0" step="1"')}${field("Expiration date", "expires", item.expires, "date")}</div>${product && canManage() ? `<button type="button" class="button button-danger" style="margin-top:12px" data-action="delete-product" data-id="${escapeHTML(product.id)}">Delete product</button>` : ""}`, async (form) => {
       const name = String(form.get("name")).trim();
       const id = String(form.get("id")).trim();
       const buy = Number(form.get("buy"));
@@ -444,8 +476,12 @@
         toast("Product request sent to a Manager for approval.");
         return;
       }
-      if (product) state.products = state.products.map((entry) => entry.id === product.id ? updated : entry);
-      else state.products.unshift(updated);
+      const saved = await storeRequest(product ? `/api/store/products/${encodeURIComponent(product.id)}` : "/api/store/products", {
+        method: product ? "PATCH" : "POST",
+        body: JSON.stringify(updated)
+      });
+      if (product) state.products = state.products.map((entry) => entry.id === product.id ? saved.product : entry);
+      else state.products.unshift(saved.product);
       persist();
       render();
       toast(product ? "Product updated." : "Product added to your shelves.");
@@ -458,7 +494,7 @@
     }
     const options = state.products.map((item) => `<option value="${escapeHTML(item.id)}" ${product?.id === item.id ? "selected" : ""}>${escapeHTML(item.name)} (${item.quantity} in stock)</option>`).join("");
     if (!state.products.length) { toast("Add a product before receiving stock."); return; }
-    showModal(canManage() ? "Receive stock" : "Request stock adjustment", canManage() ? "Record incoming stock to keep quantities accurate." : "A Manager must approve stock quantity changes.", `<div class="form-grid"><div class="form-field full"><label for="stock-product">Product</label><select id="stock-product" name="productId" required>${options}</select></div>${field("Quantity received", "quantity", 1, "number", true, 'min="1" step="1"')}${field("Note (optional)", "note", "", "text", false)}</div>`, (form) => {
+    showModal(canManage() ? "Receive stock" : "Request stock adjustment", canManage() ? "Record incoming stock to keep quantities accurate." : "A Manager must approve stock quantity changes.", `<div class="form-grid"><div class="form-field full"><label for="stock-product">Product</label><select id="stock-product" name="productId" required>${options}</select></div>${field("Quantity received", "quantity", 1, "number", true, 'min="1" step="1"')}${field("Note (optional)", "note", "", "text", false)}</div>`, async (form) => {
       const chosen = state.products.find((item) => item.id === form.get("productId"));
       const quantity = Number(form.get("quantity"));
       if (!chosen || !Number.isInteger(quantity) || quantity <= 0) { toast("Enter a valid quantity to receive."); return false; }
@@ -470,7 +506,11 @@
         toast("Stock adjustment sent to a Manager for approval.");
         return;
       }
-      chosen.quantity = Number(chosen.quantity) + quantity;
+      const result = await storeRequest(`/api/store/products/${encodeURIComponent(chosen.id)}/stock`, {
+        method: "POST",
+        body: JSON.stringify({ quantity })
+      });
+      Object.assign(chosen, result.product);
       persist();
       render();
       toast(`${quantity} units added to ${chosen.name}.`);
@@ -487,16 +527,19 @@
     }, "Save expense");
   }
   function employeeForm(employee = null) {
-    if (!canManage()) {
-      toast("Only the Owner can manage team members.");
+    if (!canManage() && !(state.profile.role === "Staff" && !employee)) {
+      toast("Only the Owner can manage team members. Staff may create Staff accounts.");
       return;
     }
     const item = employee || { name: "", email: "", role: "Staff" };
+    const roles = canManage() ? ["Manager", "Staff"] : ["Staff"];
     const passwordField = field(employee ? "Reset password (optional)" : "Temporary password", "password", "", "password", !employee, 'minlength="8" maxlength="72" autocomplete="new-password"');
     const note = employee
       ? "Leave the password blank to keep it unchanged. Only the Owner can reset a team member’s password."
-      : "Use at least 8 characters. Share this temporary password privately; the employee can change it from Account after signing in.";
-    showModal(employee ? "Edit team account" : "Create a team account", "This creates real sign-in access for the selected role.", `<div class="form-grid">${field("Full name", "name", item.name)}${field("Email address", "email", item.email, "email", true, 'autocomplete="off"')}${selectField("Role", "role", ["Manager", "Staff"], item.role)}${passwordField}<p class="panel-subtitle full" style="grid-column:1/-1">${escapeHTML(note)}</p></div>${employee ? `<button type="button" class="button button-danger" style="margin-top:12px" data-action="delete-employee" data-id="${escapeHTML(employee.id)}">Remove team account</button>` : ""}`, async (form) => {
+      : canManage()
+        ? "Use at least 8 characters. Share this temporary password privately; the employee can change it from Account after signing in."
+        : "Staff can create multiple Staff accounts. Use at least 8 characters and share the temporary password privately.";
+    showModal(employee ? "Edit team account" : canManage() ? "Create a team account" : "Create a Staff account", "This creates real sign-in access for the selected role.", `<div class="form-grid">${field("Full name", "name", item.name)}${field("Email address", "email", item.email, "email", true, 'autocomplete="off"')}${selectField("Role", "role", roles, item.role)}${passwordField}<p class="panel-subtitle full" style="grid-column:1/-1">${escapeHTML(note)}</p></div>${employee && canManage() ? `<button type="button" class="button button-danger" style="margin-top:12px" data-action="delete-employee" data-id="${escapeHTML(employee.id)}">Remove team account</button>` : ""}`, async (form) => {
       const payload = {
         name: String(form.get("name")).trim(),
         email: String(form.get("email")).trim(),
@@ -529,21 +572,28 @@
     if (!state.cart.length) return;
     const total = state.cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
     const paymentCopy = state.payment === "Cash" ? `<div class="form-field"><label for="cash-received">Cash received ($)</label><input id="cash-received" name="cash" type="number" min="${total.toFixed(2)}" step="0.01" value="${total.toFixed(2)}" required /></div>` : `<div class="receipt"><div class="receipt-row"><span>QR payment</span><strong>Demo confirmation</strong></div><p style="margin:10px 0 0;color:#7f8981">No payment gateway is connected. Confirming records this sale as paid by QR.</p></div>`;
-    showModal("Complete checkout", state.payment === "Cash" ? "Confirm cash received from your customer." : "Confirm the customer’s QR payment.", `<div class="receipt">${state.cart.map((item) => `<div class="receipt-row"><span>${escapeHTML(item.name)} × ${item.quantity}</span><strong>${money(item.price * item.quantity)}</strong></div>`).join("")}<div class="receipt-row"><span>Total due</span><strong>${money(total)}</strong></div></div>${paymentCopy}`, (form) => {
+    showModal("Complete checkout", state.payment === "Cash" ? "Confirm cash received from your customer." : "Confirm the customer’s QR payment.", `<div class="receipt">${state.cart.map((item) => `<div class="receipt-row"><span>${escapeHTML(item.name)} × ${item.quantity}</span><strong>${money(item.price * item.quantity)}</strong></div>`).join("")}<div class="receipt-row"><span>Total due</span><strong>${money(total)}</strong></div></div>${paymentCopy}`, async (form) => {
       const received = state.payment === "Cash" ? Number(form.get("cash")) : total;
       if (!Number.isFinite(received) || received < total) { toast("Cash received must cover the amount due."); return false; }
-      const unavailable = state.cart.find((item) => {
-        const product = state.products.find((entry) => entry.id === item.id);
-        return !product || Number(product.quantity) < item.quantity;
+      const { sale } = await storeRequest("/api/store/sales/checkout", {
+        method: "POST",
+        body: JSON.stringify({
+          items: state.cart.map((item) => ({ productId: item.id, quantity: item.quantity })),
+          method: state.payment,
+          cashReceived: state.payment === "Cash" ? received : undefined
+        })
       });
-      if (unavailable) { toast(`${unavailable.name} no longer has enough stock.`); return false; }
-      const sale = { id: `S-${String(Date.now()).slice(-5)}`, date: new Date().toISOString(), customer: "Walk-in customer", method: state.payment, total, items: state.cart.map((item) => ({ ...item })) };
-      sale.items.forEach((item) => { const product = state.products.find((entry) => entry.id === item.id); product.quantity -= item.quantity; });
+      sale.date = sale.date || new Date().toISOString();
+      sale.items = sale.items.map((item) => ({ ...item }));
+      sale.items.forEach((item) => {
+        const product = state.products.find((entry) => entry.id === item.productId);
+        if (product) product.quantity = Math.max(0, Number(product.quantity) - Number(item.quantity));
+      });
       state.sales.unshift(sale);
       state.cart = [];
       persist();
       render();
-      receiptModal(sale, received - total);
+      receiptModal(sale, Number(sale.change || 0));
       return false;
     }, state.payment === "Cash" ? "Confirm cash payment" : "Confirm QR payment");
   }
@@ -672,7 +722,7 @@
       return true;
     }, "Save profile");
   }
-  function reviewApproval(id, decision) {
+  async function reviewApproval(id, decision) {
     if (!canApprove()) {
       toast("Only a Manager or Owner can review requests.");
       return;
@@ -690,14 +740,19 @@
             toast(`Product ID ${product.id} is already in use. Reject this request and ask Staff to resubmit.`);
             return;
           }
-          state.products.unshift(product);
+          const saved = await storeRequest("/api/store/products", { method: "POST", body: JSON.stringify(product) });
+          state.products.unshift(saved.product);
         } else {
           const current = state.products.find((item) => item.id === request.payload.previousId);
           if (!current) {
             toast("The product no longer exists, so this request cannot be approved.");
             return;
           }
-          Object.assign(current, product);
+          const saved = await storeRequest(`/api/store/products/${encodeURIComponent(request.payload.previousId)}`, {
+            method: "PATCH",
+            body: JSON.stringify(product)
+          });
+          Object.assign(current, saved.product);
         }
       } else if (request.type === "stock") {
         const product = state.products.find((item) => item.id === request.payload.productId);
@@ -705,7 +760,11 @@
           toast("The product no longer exists, so this stock request cannot be approved.");
           return;
         }
-        product.quantity = Number(product.quantity) + Number(request.payload.quantity);
+        const updated = await storeRequest(`/api/store/products/${encodeURIComponent(product.id)}/stock`, {
+        method: "POST",
+        body: JSON.stringify({ quantity: Number(request.payload.quantity) })
+        });
+        Object.assign(product, updated.product);
       } else if (request.type === "employee") {
         const employee = request.payload.employee;
         if (request.payload.action === "create") {
@@ -742,6 +801,63 @@
     link.click();
     URL.revokeObjectURL(url);
     toast("Your CSV export is ready.");
+  }
+  async function deleteProduct(id) {
+    try {
+      await storeRequest(`/api/store/products/${encodeURIComponent(id)}`, { method: "DELETE" });
+      state.products = state.products.filter((product) => product.id !== id);
+      state.cart = state.cart.filter((item) => item.id !== id);
+      persist();
+      $("#modal-root").innerHTML = "";
+      render();
+      toast("Product removed.");
+    } catch (error) {
+      console.error("Could not remove the product:", error);
+      toast(error instanceof Error ? error.message : "The product could not be removed.");
+    }
+  }
+  async function advanceOrder(id, currentStatus, status) {
+    try {
+      const { order } = await storeRequest(`/api/store/orders/${encodeURIComponent(id)}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ currentStatus, status })
+      });
+      state.orders = state.orders.map((item) => item.id === id ? order : item);
+      render();
+      toast(`Order marked ${status.toLowerCase()}.`);
+    } catch (error) {
+      console.error("Could not update the customer order:", error);
+      toast(error instanceof Error ? error.message : "The order status could not be updated.");
+    }
+  }
+  async function loadStoreProducts() {
+    let data = await storeRequest("/api/store/products");
+    if (!Array.isArray(data.products)) throw new Error("The shared catalog response is invalid.");
+    if (!data.products.length && state.profile.role === "Owner") {
+      data = await storeRequest("/api/store/products/seed", {
+        method: "POST",
+        body: JSON.stringify({ products: state.products })
+      });
+    }
+    if (!Array.isArray(data.products)) throw new Error("The shared catalog response is invalid.");
+    state.products = data.products.map((product) => ({
+      ...product,
+      buy: Number(product.buy || 0),
+      price: Number(product.price),
+      quantity: Number(product.quantity)
+    }));
+    persist();
+  }
+  async function loadStoreSales() {
+    const data = await storeRequest("/api/store/sales");
+    if (!Array.isArray(data.sales)) throw new Error("The sales history response is invalid.");
+    state.sales = data.sales;
+    persist();
+  }
+  async function loadStoreOrders() {
+    const data = await storeRequest("/api/store/orders");
+    if (!Array.isArray(data.orders)) throw new Error("The customer orders response is invalid.");
+    state.orders = data.orders;
   }
   async function removeTeamAccount(id) {
     if (!canManage()) {
@@ -820,7 +936,7 @@
     else if (action === "edit-product") { const item = state.products.find((product) => product.id === id); if (item) productForm(item); }
     else if (action === "delete-product") {
       if (!canManage()) { toast("Only the Owner can delete products."); return; }
-      if (window.confirm("Delete this product? This cannot be undone.")) { state.products = state.products.filter((product) => product.id !== id); state.cart = state.cart.filter((item) => item.id !== id); persist(); $("#modal-root").innerHTML = ""; render(); toast("Product removed."); }
+      if (window.confirm("Delete this product? This cannot be undone.")) deleteProduct(id);
     } else if (action === "adjust-stock") stockForm(id ? state.products.find((item) => item.id === id) : null);
     else if (action === "add-expense") {
       if (!canManage()) { toast("Only the Owner can manage expenses."); return; }
@@ -832,8 +948,10 @@
     } else if (action === "add-employee") employeeForm();
     else if (action === "edit-employee") { const item = state.employees.find((person) => person.id === id); if (item) employeeForm(item); }
     else if (action === "delete-employee") removeTeamAccount(id);
-    else if (action === "approve-request") reviewApproval(id, "approve");
-    else if (action === "reject-request") reviewApproval(id, "reject");
+    else if (action === "refresh-orders") loadStoreOrders().then(render).catch((error) => toast(error.message));
+    else if (action === "advance-order") advanceOrder(id, button.dataset.status, button.dataset.nextStatus);
+    else if (action === "approve-request") reviewApproval(id, "approve").catch((error) => toast(error.message));
+    else if (action === "reject-request") reviewApproval(id, "reject").catch((error) => toast(error.message));
     else if (action === "cart-add") {
       if (!rolePages[state.profile.role].includes("pos")) { toast("Your role can’t use the point of sale."); return; }
       const product = state.products.find((item) => item.id === id);
@@ -962,7 +1080,10 @@
       const linkedEmployee = state.employees.find((employee) => employee.email.toLowerCase() === data.user.email.toLowerCase());
       const photo = savedProfile.email.toLowerCase() === data.user.email.toLowerCase() ? savedProfile.photo : linkedEmployee?.photo;
       state.profile = { ...state.profile, name: data.user.name, email: data.user.email, role: normalizeRole(data.user.role), photo };
-      if (state.profile.role === "Owner") await loadTeamAccounts();
+      if (["Owner", "Manager", "Staff"].includes(state.profile.role)) await loadStoreProducts();
+      await loadStoreSales();
+      await loadStoreOrders();
+      if (["Owner", "Staff"].includes(state.profile.role)) await loadTeamAccounts();
       render();
     } catch (error) {
       console.error("Could not verify the MiniMart account session:", error);

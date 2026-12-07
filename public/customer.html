@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#193a2d" />
+    <title>Shop — MiniMart</title>
+    <link rel="stylesheet" href="./css/customer.css?v=20261207-customer1" />
+  </head>
+  <body>
+    <header class="customer-header">
+      <a class="customer-brand" href="/customer.html" aria-label="MiniMart shop home">
+        <span class="brand-mark">m<span>.</span></span><span>minimart</span>
+      </a>
+      <label class="catalog-search"><span aria-hidden="true">⌕</span><input id="productSearch" type="search" placeholder="Search products" aria-label="Search products" /></label>
+      <nav class="customer-nav" aria-label="Customer navigation">
+        <a href="#shop">Shop</a><a href="#orders">My orders</a>
+        <button id="accountButton" type="button">My account</button>
+        <button id="signOutButton" type="button">Sign out</button>
+      </nav>
+    </header>
+    <main class="customer-main">
+      <section class="shop-hero">
+        <div><p class="eyebrow">YOUR NEIGHBORHOOD STORE</p><h1>Good things for<br />your everyday.</h1><p id="welcomeText">Browse the shelves and order for cash on delivery.</p></div>
+        <div class="hero-art" aria-hidden="true"><span>🥬</span><span>🍊</span><span>🥖</span></div>
+      </section>
+      <p class="page-message" id="pageMessage" role="status" aria-live="polite"></p>
+      <section class="shop-layout" id="shop">
+        <div class="catalog-section">
+          <div class="section-heading"><div><p class="eyebrow">FRESH FROM THE SHELVES</p><h2>Shop products</h2></div><label class="category-picker"><span>Category</span><select id="categoryFilter" aria-label="Filter by category"><option>All categories</option></select></label></div>
+          <div class="product-grid" id="productGrid"><p class="empty-message">Loading products…</p></div>
+        </div>
+        <aside class="cart-panel">
+          <div class="panel-heading"><div><p class="eyebrow">YOUR BAG</p><h2>Order summary</h2></div><span class="cart-count" id="cartCount">0</span></div>
+          <div class="cart-items" id="cartItems"><p class="empty-message">Your bag is waiting for something good.</p></div>
+          <div class="cart-total"><span>Order total</span><strong id="cartTotal">$0.00</strong></div>
+          <p class="delivery-note">Cash on delivery · Pay when your order arrives.</p>
+          <button class="checkout-button" id="checkoutButton" type="button" disabled>Place order</button>
+        </aside>
+      </section>
+      <section class="orders-section" id="orders">
+        <div class="section-heading"><div><p class="eyebrow">YOUR ACTIVITY</p><h2>My orders & report</h2><p class="section-intro">Track your orders and see your personal shopping summary.</p></div></div>
+        <div class="report-cards" id="reportCards"></div>
+        <div class="orders-list" id="ordersList"><p class="empty-message">Loading your order history…</p></div>
+      </section>
+    </main>
+    <footer class="customer-footer"><span>MiniMart · A little store. A lot of heart.</span><span>Questions? Ask your store team.</span></footer>
+    <div class="customer-modal-root" id="modalRoot"></div>
+    <div class="customer-toast-root" id="toastRoot" aria-live="polite"></div>
+    <script src="./js/customer.js?v=20261207-customer1"></script>
+  </body>
+</html>
