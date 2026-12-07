@@ -2,7 +2,7 @@
   const STORE_KEY = "minimart-demo-v1";
   const PROFILE_KEY = "minimart-demo-profile-v1";
   const normalizeRole = (role) => {
-    if (role === "Owner" || role === "Manager" || role === "Staff" || role === "Customer") return role;
+    if (role === "Owner" || role === "Manager" || role === "Staff" || role === "Cashier" || role === "Customer") return role;
     if (role === "Admin") return "Owner";
     return "Staff";
   };
@@ -10,6 +10,7 @@
     Owner: ["dashboard", "products", "inventory", "pos", "sales", "orders", "expenses", "reports", "employees", "approvals"],
     Manager: ["reports", "orders", "approvals"],
     Staff: ["products", "inventory", "pos", "orders", "employees"],
+    Cashier: ["pos", "orders"],
     Customer: []
   };
   const dateOffset = (days) => {
@@ -328,7 +329,7 @@
     return `${pageHeading("Team members", canManage() ? "Manage the people who make your store feel like home." : "Create additional Staff logins for your store.", action)}
       <div class="page-toolbar"><div class="filter-row">${searchBox("Search team")}</div><span class="panel-subtitle">${state.employees.length} team members</span></div>
       ${state.employeeLoadError ? `<p class="login-message" role="alert">${escapeHTML(state.employeeLoadError)}</p>` : ""}
-      <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Team member</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${employees.map((employee) => `<tr><td><div class="product-name-cell"><span class="employee-avatar">${avatarContent(employee.name, employee.photo)}</span><strong>${escapeHTML(employee.name)}</strong></div></td><td>${escapeHTML(employee.email)}</td><td><span class="pill pill-gray">${escapeHTML(employee.role)}</span></td><td><span class="pill pill-green">Active</span></td><td>${canManage() ? `<button class="table-action" data-action="edit-employee" data-id="${escapeHTML(employee.id)}" aria-label="Edit team member">···</button>` : ""}</td></tr>`).join("") || emptyRow(5, state.employeeLoadError ? "Team accounts could not be loaded." : query ? "No team members match your search." : "No team accounts yet. Create a staff account to give them login access.")}</tbody></table></div></section><p class="panel-subtitle" style="margin-top:12px">${canManage() ? "Create Manager and Staff logins here. Share temporary passwords privately and ask each person to change theirs from Account after signing in." : "Staff accounts can create additional Staff logins only. Share temporary passwords privately and ask each person to change theirs after signing in."}</p>`;
+      <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Team member</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${employees.map((employee) => `<tr><td><div class="product-name-cell"><span class="employee-avatar">${avatarContent(employee.name, employee.photo)}</span><strong>${escapeHTML(employee.name)}</strong></div></td><td>${escapeHTML(employee.email)}</td><td><span class="pill pill-gray">${escapeHTML(employee.role)}</span></td><td><span class="pill pill-green">Active</span></td><td>${canManage() ? `<button class="table-action" data-action="edit-employee" data-id="${escapeHTML(employee.id)}" aria-label="Edit team member">···</button>` : ""}</td></tr>`).join("") || emptyRow(5, state.employeeLoadError ? "Team accounts could not be loaded." : query ? "No team members match your search." : "No team accounts yet. Create a team account to give them login access.")}</tbody></table></div></section><p class="panel-subtitle" style="margin-top:12px">${canManage() ? "Create Manager, Staff, and Cashier logins here. Share temporary passwords privately and ask each person to change theirs from Account after signing in." : "Staff accounts can create additional Staff logins only. Share temporary passwords privately and ask each person to change theirs after signing in."}</p>`;
   }
 
   function approvalsPage() {
@@ -532,7 +533,7 @@
       return;
     }
     const item = employee || { name: "", email: "", role: "Staff" };
-    const roles = canManage() ? ["Manager", "Staff"] : ["Staff"];
+    const roles = canManage() ? ["Manager", "Staff", "Cashier"] : ["Staff"];
     const passwordField = field(employee ? "Reset password (optional)" : "Temporary password", "password", "", "password", !employee, 'minlength="8" maxlength="72" autocomplete="new-password"');
     const note = employee
       ? "Leave the password blank to keep it unchanged. Only the Owner can reset a team member’s password."
@@ -1080,7 +1081,7 @@
       const linkedEmployee = state.employees.find((employee) => employee.email.toLowerCase() === data.user.email.toLowerCase());
       const photo = savedProfile.email.toLowerCase() === data.user.email.toLowerCase() ? savedProfile.photo : linkedEmployee?.photo;
       state.profile = { ...state.profile, name: data.user.name, email: data.user.email, role: normalizeRole(data.user.role), photo };
-      if (["Owner", "Manager", "Staff"].includes(state.profile.role)) await loadStoreProducts();
+      if (["Owner", "Manager", "Staff", "Cashier"].includes(state.profile.role)) await loadStoreProducts();
       await loadStoreSales();
       await loadStoreOrders();
       if (["Owner", "Staff"].includes(state.profile.role)) await loadTeamAccounts();

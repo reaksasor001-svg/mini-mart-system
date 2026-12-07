@@ -97,8 +97,8 @@ router.post("/register", async (req, res, next) => {
   try {
     const setupRequired = !(await User.exists({}));
     const role = setupRequired ? "Owner" : req.body?.role;
-    if (!setupRequired && !["Manager", "Staff", "Customer"].includes(role)) {
-      return res.status(400).json({ error: "Choose Staff, Manager, or Customer for your account." });
+    if (!setupRequired && !["Manager", "Staff", "Cashier", "Customer"].includes(role)) {
+      return res.status(400).json({ error: "Choose Staff, Cashier, Manager, or Customer for your account." });
     }
     const passwordHash = await bcrypt.hash(password, 12);
     const user = await User.create({ name, email, passwordHash, role });
@@ -126,6 +126,7 @@ router.post("/login", async (req, res, next) => {
     setSessionCookie(res, user._id);
     res.json({ user: publicUser(user) });
   } catch (error) {
+    console.error("Login failed:", error && error.stack ? error.stack : error);
     next(error);
   }
 });
@@ -137,7 +138,7 @@ router.get("/me", requireAuth, (req, res) => {
 router.get("/users", requireAuth, async (req, res, next) => {
   if (!["Owner", "Staff"].includes(req.user.role)) return res.status(403).json({ error: "Your account cannot view team accounts." });
   try {
-    const filter = req.user.role === "Owner" ? { role: { $in: ["Manager", "Staff"] } } : { role: "Staff" };
+    const filter = req.user.role === "Owner" ? { role: { $in: ["Manager", "Staff", "Cashier"] } } : { role: "Staff" };
     const users = await User.find(filter).select("name email role createdAt").sort({ createdAt: 1 });
     res.json({ users: users.map(publicUser) });
   } catch (error) {
@@ -153,8 +154,8 @@ router.post("/users", requireAuth, async (req, res, next) => {
   const role = typeof req.body?.role === "string" ? req.body.role : "";
   const validationError = validateCredentials(name, email, password);
   if (validationError) return res.status(400).json({ error: validationError });
-  const allowedRoles = req.user.role === "Owner" ? ["Manager", "Staff"] : ["Staff"];
-  if (!allowedRoles.includes(role)) return res.status(400).json({ error: req.user.role === "Owner" ? "Choose Manager or Staff for a team account." : "Staff can create Staff accounts only." });
+  const allowedRoles = req.user.role === "Owner" ? ["Manager", "Staff", "Cashier"] : ["Staff"];
+  if (!allowedRoles.includes(role)) return res.status(400).json({ error: req.user.role === "Owner" ? "Choose Manager, Staff, or Cashier for a team account." : "Staff can create Staff accounts only." });
 
   try {
     const user = await User.create({ name, email, passwordHash: await bcrypt.hash(password, 12), role });
@@ -175,14 +176,14 @@ router.patch("/users/:userId", requireAuth, requireOwner, async (req, res, next)
   const password = typeof req.body?.password === "string" ? req.body.password : "";
   if (name.length < 2 || name.length > 80) return res.status(400).json({ error: "Enter a name between 2 and 80 characters." });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return res.status(400).json({ error: "Enter a valid email address." });
-  if (!["Manager", "Staff"].includes(role)) return res.status(400).json({ error: "Choose Manager or Staff for a team account." });
+  if (!["Manager", "Staff", "Cashier"].includes(role)) return res.status(400).json({ error: "Choose Manager, Staff, or Cashier for a team account." });
   if (passwordProvided && password && (password.length < 8 || Buffer.byteLength(password, "utf8") > 72)) {
     return res.status(400).json({ error: "Password must be 8-72 bytes long." });
   }
   if (passwordProvided && !password) return res.status(400).json({ error: "Enter a new password or leave the field blank." });
 
   try {
-    const user = await User.findOne({ _id: req.params.userId, role: { $in: ["Manager", "Staff"] } });
+    const user = await User.findOne({ _id: req.params.userId, role: { $in: ["Manager", "Staff", "Cashier"] } });
     if (!user) return res.status(404).json({ error: "Team account not found." });
     user.name = name;
     user.email = email;
@@ -200,7 +201,7 @@ router.delete("/users/:userId", requireAuth, requireOwner, async (req, res, next
   if (!mongoose.isValidObjectId(req.params.userId)) return res.status(404).json({ error: "Team account not found." });
 
   try {
-    const user = await User.findOneAndDelete({ _id: req.params.userId, role: { $in: ["Manager", "Staff"] } });
+    const user = await User.findOneAndDelete({ _id: req.params.userId, role: { $in: ["Manager", "Staff", "Cashier"] } });
     if (!user) return res.status(404).json({ error: "Team account not found." });
     res.status(204).end();
   } catch (error) {

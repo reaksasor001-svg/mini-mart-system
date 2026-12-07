@@ -28,19 +28,19 @@ function updateMode() {
   document.querySelector("#modeIntro").textContent = setupMode
     ? "Set up the Owner account to get started."
     : signupMode
-      ? "Create an account and choose Staff, Manager, or Customer."
+      ? "Create an account and choose Staff, Cashier, Manager, or Customer."
       : "Your shelves are waiting. Let’s get you in.";
   document.querySelector("#noticeTitle").textContent = setupMode ? "Secure account setup" : signupMode ? "Choose your access" : "Secure sign in";
   document.querySelector("#noticeText").textContent = setupMode
     ? "Your password is hashed before it is stored. The first account becomes the store Owner."
     : signupMode
-      ? "Create Staff, Manager, or Customer accounts with a different email address for each account."
+      ? "Create Staff, Cashier, Manager, or Customer accounts with a different email address for each account."
       : "Your password is verified by the server and is never stored in your browser.";
   document.querySelector("#loginFooter").textContent = setupMode
     ? "Your first account will be the store Owner."
     : signupMode
       ? "Staff can also create more Staff logins from Team members. Sign out to create another Customer account."
-      : "Sign in with your Owner, Manager, Staff, or Customer account.";
+      : "Sign in with your Owner, Manager, Staff, Cashier, or Customer account.";
   nameField.hidden = !registering;
   nameInput.disabled = !registering;
   nameInput.required = registering;
