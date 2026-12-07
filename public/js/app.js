@@ -2,11 +2,11 @@
   const STORE_KEY = "minimart-demo-v1";
   const PROFILE_KEY = "minimart-demo-profile-v1";
   const normalizeRole = (role) => {
-    if (role === "Owner" || role === "Manager" || role === "Staff" || role === "Customer") return role;
-    if (role === "Admin") return "Owner";
+    if (role === "Admin" || role === "Owner" || role === "Manager" || role === "Staff" || role === "Customer") return role;
     return "Staff";
   };
   const rolePages = {
+    Admin: ["dashboard", "products", "inventory", "pos", "sales", "orders", "expenses", "reports", "employees", "approvals"],
     Owner: ["dashboard", "products", "inventory", "pos", "sales", "orders", "expenses", "reports", "employees", "approvals"],
     Manager: ["reports", "orders", "approvals"],
     Staff: ["products", "inventory", "pos", "orders", "employees"],
@@ -148,8 +148,8 @@
     submittedAt: new Date().toISOString(),
     status: "Pending"
   });
-  const canManage = () => state.profile.role === "Owner";
-  const canApprove = () => state.profile.role === "Manager" || state.profile.role === "Owner";
+  const canManage = () => state.profile.role === "Owner" || state.profile.role === "Admin";
+  const canApprove = () => state.profile.role === "Manager" || state.profile.role === "Owner" || state.profile.role === "Admin";
   const toast = (message) => {
     const root = $("#toast-root");
     const item = document.createElement("div");
@@ -324,11 +324,17 @@
     const query = (state.queries.employees || "").toLowerCase();
     const employees = state.employees.filter((employee) => `${employee.name} ${employee.email} ${employee.role}`.toLowerCase().includes(query));
     const canCreateAccount = canManage() || state.profile.role === "Staff";
-    const action = canCreateAccount ? `<button class="button button-primary" data-action="add-employee"><span class="button-icon">＋</span>${canManage() ? "Add team member" : "Create staff account"}</button>` : "";
-    return `${pageHeading("Team members", canManage() ? "Manage the people who make your store feel like home." : "Create additional Staff logins for your store.", action)}
-      <div class="page-toolbar"><div class="filter-row">${searchBox("Search team")}</div><span class="panel-subtitle">${state.employees.length} team members</span></div>
+    const action = canCreateAccount ? `<button class="button button-primary" data-action="add-employee"><span class="button-icon">＋</span>${canManage() ? "Add account" : "Create staff account"}</button>` : "";
+    const heading = state.profile.role === "Admin" ? "Manage all accounts and store access." : canManage() ? "Manage the people who make your store feel like home." : "Create additional Staff logins for your store.";
+    const accountNote = state.profile.role === "Admin"
+      ? "Admin can manage every role and all store data. Keep at least one Admin account active."
+      : state.profile.role === "Owner"
+        ? "Create Admin, Manager, and Staff logins here. Admin accounts can manage every role."
+        : "Staff accounts can create additional Staff logins only. Share temporary passwords privately and ask each person to change theirs after signing in.";
+    return `${pageHeading(state.profile.role === "Admin" ? "Accounts" : "Team members", heading, action)}
+      <div class="page-toolbar"><div class="filter-row">${searchBox("Search team")}</div><span class="panel-subtitle">${state.employees.length} ${state.profile.role === "Admin" ? "accounts" : "team members"}</span></div>
       ${state.employeeLoadError ? `<p class="login-message" role="alert">${escapeHTML(state.employeeLoadError)}</p>` : ""}
-      <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Team member</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${employees.map((employee) => `<tr><td><div class="product-name-cell"><span class="employee-avatar">${avatarContent(employee.name, employee.photo)}</span><strong>${escapeHTML(employee.name)}</strong></div></td><td>${escapeHTML(employee.email)}</td><td><span class="pill pill-gray">${escapeHTML(employee.role)}</span></td><td><span class="pill pill-green">Active</span></td><td>${canManage() ? `<button class="table-action" data-action="edit-employee" data-id="${escapeHTML(employee.id)}" aria-label="Edit team member">···</button>` : ""}</td></tr>`).join("") || emptyRow(5, state.employeeLoadError ? "Team accounts could not be loaded." : query ? "No team members match your search." : "No team accounts yet. Create a staff account to give them login access.")}</tbody></table></div></section><p class="panel-subtitle" style="margin-top:12px">${canManage() ? "Create Manager and Staff logins here. Share temporary passwords privately and ask each person to change theirs from Account after signing in." : "Staff accounts can create additional Staff logins only. Share temporary passwords privately and ask each person to change theirs after signing in."}</p>`;
+      <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Team member</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${employees.map((employee) => `<tr><td><div class="product-name-cell"><span class="employee-avatar">${avatarContent(employee.name, employee.photo)}</span><strong>${escapeHTML(employee.name)}</strong></div></td><td>${escapeHTML(employee.email)}</td><td><span class="pill pill-gray">${escapeHTML(employee.role)}</span></td><td><span class="pill pill-green">Active</span></td><td>${canManage() ? `<button class="table-action" data-action="edit-employee" data-id="${escapeHTML(employee.id)}" aria-label="Edit account">···</button>` : ""}</td></tr>`).join("") || emptyRow(5, state.employeeLoadError ? "Accounts could not be loaded." : query ? "No accounts match your search." : "No accounts yet. Create an account to give them login access.")}</tbody></table></div></section><p class="panel-subtitle" style="margin-top:12px">${accountNote}</p>`;
   }
 
   function approvalsPage() {
@@ -336,18 +342,23 @@
     const pending = requests.filter((request) => request.status === "Pending");
     const typeLabels = { product: "Product change", stock: "Stock adjustment", employee: "Employee / role change" };
     return `${pageHeading("Approvals", "Review product, stock, and employee changes before they take effect.", `<span class="pill ${pending.length ? "pill-yellow" : "pill-green"}">${pending.length} pending</span>`)}
-      <section class="panel approvals-panel"><div class="panel-header"><div><h2 class="panel-title">Requests</h2><p class="panel-subtitle">Staff and owners can submit requests for Manager review.</p></div></div>${requests.length ? requests.map((request) => `<article class="approval-item"><div class="approval-copy"><div class="approval-title-row"><strong>${escapeHTML(request.title)}</strong><span class="pill ${request.status === "Pending" ? "pill-yellow" : request.status === "Approved" ? "pill-green" : "pill-gray"}">${escapeHTML(request.status)}</span></div><span class="approval-type">${escapeHTML(typeLabels[request.type] || "Request")} · ${escapeHTML(request.submittedBy)} · ${shortDate(request.submittedAt)} ${timeLabel(request.submittedAt)}</span><p>${escapeHTML(request.summary)}</p>${request.status !== "Pending" ? `<small class="approval-review">Reviewed by ${escapeHTML(request.reviewedBy || "Manager")}</small>` : ""}</div>${request.status === "Pending" && canApprove() ? `<div class="approval-actions"><button class="button button-small button-danger" data-action="reject-request" data-id="${escapeHTML(request.id)}">Reject</button><button class="button button-small button-primary" data-action="approve-request" data-id="${escapeHTML(request.id)}">Approve</button></div>` : ""}</article>`).join("") : '<div class="empty-state">No requests yet. New product, stock, and employee changes will appear here.</div>'}</section>`;
+      <section class="panel approvals-panel"><div class="panel-header"><div><h2 class="panel-title">Requests</h2><p class="panel-subtitle">Staff and owners can submit requests for Manager, Owner, or Admin review.</p></div></div>${requests.length ? requests.map((request) => `<article class="approval-item"><div class="approval-copy"><div class="approval-title-row"><strong>${escapeHTML(request.title)}</strong><span class="pill ${request.status === "Pending" ? "pill-yellow" : request.status === "Approved" ? "pill-green" : "pill-gray"}">${escapeHTML(request.status)}</span></div><span class="approval-type">${escapeHTML(typeLabels[request.type] || "Request")} · ${escapeHTML(request.submittedBy)} · ${shortDate(request.submittedAt)} ${timeLabel(request.submittedAt)}</span><p>${escapeHTML(request.summary)}</p>${request.status !== "Pending" ? `<small class="approval-review">Reviewed by ${escapeHTML(request.reviewedBy || "Manager")}</small>` : ""}</div>${request.status === "Pending" && canApprove() ? `<div class="approval-actions"><button class="button button-small button-danger" data-action="reject-request" data-id="${escapeHTML(request.id)}">Reject</button><button class="button button-small button-primary" data-action="approve-request" data-id="${escapeHTML(request.id)}">Approve</button></div>` : ""}</article>`).join("") : '<div class="empty-state">No requests yet. New product, stock, and employee changes will appear here.</div>'}</section>`;
   }
 
   function ordersPage() {
     const orders = state.orders;
-    return `${pageHeading("Customer orders", "Track cash-on-delivery orders placed through the customer shop.", `<button class="button" data-action="refresh-orders">↻ &nbsp;Refresh</button>`)}
+    return `${pageHeading("Customer orders", "Track deliveries and confirm cash received from customers.", `<button class="button" data-action="refresh-orders">↻ &nbsp;Refresh</button>`)}
       <div class="page-toolbar"><span class="panel-subtitle">${orders.length} recent orders</span></div>
-      <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Placed</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody>${orders.map((order) => {
+      <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Placed</th><th>Total</th><th>Status</th><th>Payment</th><th></th></tr></thead><tbody>${orders.map((order) => {
         const nextStatus = { Placed: "Processing", Processing: "Ready", Ready: "Completed" }[order.status];
         const summary = order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ");
-        return `<tr><td><strong>#${escapeHTML(order.id.slice(-7).toUpperCase())}</strong></td><td>${escapeHTML(order.customerName)}<small style="display:block;color:#8b948d;margin-top:3px">${escapeHTML(order.customerEmail)}</small></td><td>${escapeHTML(summary)}</td><td>${shortDate(order.createdAt)} · ${timeLabel(order.createdAt)}</td><td><strong>${money(order.total)}</strong></td><td><span class="pill ${order.status === "Completed" ? "pill-green" : "pill-yellow"}">${escapeHTML(order.status)}</span></td><td>${nextStatus ? `<button class="button button-small button-primary" data-action="advance-order" data-id="${escapeHTML(order.id)}" data-status="${escapeHTML(order.status)}" data-next-status="${nextStatus}">Mark ${nextStatus.toLowerCase()}</button>` : ""}</td></tr>`;
-      }).join("") || emptyRow(7, "Customer orders will appear here.")}</tbody></table></div></section>`;
+        const payment = order.paymentStatus === "Paid"
+          ? '<span class="pill pill-green">Paid</span>'
+          : order.status === "Completed"
+            ? `<button class="button button-small button-primary" data-action="confirm-order-payment" data-id="${escapeHTML(order.id)}">Confirm cash received</button>`
+            : '<span class="pill pill-yellow">Due on delivery</span>';
+        return `<tr><td><strong>#${escapeHTML(order.id.slice(-7).toUpperCase())}</strong></td><td>${escapeHTML(order.customerName)}<small style="display:block;color:#8b948d;margin-top:3px">${escapeHTML(order.customerEmail)}</small></td><td>${escapeHTML(summary)}</td><td>${shortDate(order.createdAt)} · ${timeLabel(order.createdAt)}</td><td><strong>${money(order.total)}</strong></td><td><span class="pill ${order.status === "Completed" ? "pill-green" : "pill-yellow"}">${escapeHTML(order.status)}</span></td><td>${payment}</td><td>${nextStatus ? `<button class="button button-small button-primary" data-action="advance-order" data-id="${escapeHTML(order.id)}" data-status="${escapeHTML(order.status)}" data-next-status="${nextStatus}">Mark ${nextStatus.toLowerCase()}</button>` : ""}</td></tr>`;
+      }).join("") || emptyRow(8, "Customer orders will appear here.")}</tbody></table></div></section>`;
   }
 
   const renderers = { dashboard, products: productsPage, inventory: inventoryPage, pos: posPage, sales: salesPage, orders: ordersPage, expenses: expensesPage, reports: reportsPage, employees: employeesPage, approvals: approvalsPage };
@@ -528,16 +539,22 @@
   }
   function employeeForm(employee = null) {
     if (!canManage() && !(state.profile.role === "Staff" && !employee)) {
-      toast("Only the Owner can manage team members. Staff may create Staff accounts.");
+      toast("Only the Owner or Admin can manage all accounts. Staff may create Staff accounts.");
       return;
     }
     const item = employee || { name: "", email: "", role: "Staff" };
-    const roles = canManage() ? ["Manager", "Staff"] : ["Staff"];
+    const roles = state.profile.role === "Admin"
+      ? ["Admin", "Owner", "Manager", "Staff", "Customer"]
+      : canManage()
+        ? ["Admin", "Manager", "Staff"]
+        : ["Staff"];
     const passwordField = field(employee ? "Reset password (optional)" : "Temporary password", "password", "", "password", !employee, 'minlength="8" maxlength="72" autocomplete="new-password"');
     const note = employee
-      ? "Leave the password blank to keep it unchanged. Only the Owner can reset a team member’s password."
+      ? "Leave the password blank to keep it unchanged. Only the Owner or Admin can reset a team member’s password."
       : canManage()
-        ? "Use at least 8 characters. Share this temporary password privately; the employee can change it from Account after signing in."
+        ? state.profile.role === "Admin"
+          ? "Use at least 8 characters. Admin accounts can change every role and manage all store data; assign this role only to trusted users."
+          : "Use at least 8 characters. Share this temporary password privately; the employee can change it from Account after signing in."
         : "Staff can create multiple Staff accounts. Use at least 8 characters and share the temporary password privately.";
     showModal(employee ? "Edit team account" : canManage() ? "Create a team account" : "Create a Staff account", "This creates real sign-in access for the selected role.", `<div class="form-grid">${field("Full name", "name", item.name)}${field("Email address", "email", item.email, "email", true, 'autocomplete="off"')}${selectField("Role", "role", roles, item.role)}${passwordField}<p class="panel-subtitle full" style="grid-column:1/-1">${escapeHTML(note)}</p></div>${employee && canManage() ? `<button type="button" class="button button-danger" style="margin-top:12px" data-action="delete-employee" data-id="${escapeHTML(employee.id)}">Remove team account</button>` : ""}`, async (form) => {
       const payload = {
@@ -564,6 +581,10 @@
       if (employee) state.employees = state.employees.map((person) => person.id === employee.id ? account : person);
       else state.employees.push(account);
       state.employeeLoadError = "";
+      if (employee && employee.email.toLowerCase() === state.profile.email.toLowerCase()) {
+        window.location.assign("/");
+        return;
+      }
       render();
       toast(employee ? "Team account updated." : `${account.role} account created. They can now sign in.`);
     }, employee ? "Save account" : "Create account");
@@ -685,7 +706,7 @@
     $(".notification-button").setAttribute("aria-expanded", "true");
   }
   function editProfileModal() {
-    showModal("Edit profile", "Update your account details.", `<div class="form-grid">${photoField(state.profile.photo)}${field("Full name", "name", state.profile.name)}${field("Email address", "email", state.profile.email, "email")}</div><p class="profile-demo-note">Your role is <strong>${escapeHTML(state.profile.role)}</strong>. Contact the store Owner to change account roles.</p>`, async (form) => {
+    showModal("Edit profile", "Update your account details.", `<div class="form-grid">${photoField(state.profile.photo)}${field("Full name", "name", state.profile.name)}${field("Email address", "email", state.profile.email, "email")}</div><p class="profile-demo-note">Your role is <strong>${escapeHTML(state.profile.role)}</strong>. Contact the store Owner or Admin to change account roles.</p>`, async (form) => {
       const name = String(form.get("name")).trim();
       const email = String(form.get("email")).trim();
       if (!name || !email) { toast("Enter your name and email address."); return false; }
@@ -724,7 +745,7 @@
   }
   async function reviewApproval(id, decision) {
     if (!canApprove()) {
-      toast("Only a Manager or Owner can review requests.");
+      toast("Only a Manager, Owner, or Admin can review requests.");
       return;
     }
     const request = state.approvals.find((item) => item.id === id && item.status === "Pending");
@@ -830,10 +851,24 @@
       toast(error instanceof Error ? error.message : "The order status could not be updated.");
     }
   }
+  async function confirmOrderPayment(id) {
+    try {
+      const { order } = await storeRequest(`/api/store/orders/${encodeURIComponent(id)}/payment`, {
+        method: "PATCH",
+        body: JSON.stringify({ paymentStatus: "Paid" })
+      });
+      state.orders = state.orders.map((item) => item.id === id ? order : item);
+      render();
+      toast("Cash payment confirmed.");
+    } catch (error) {
+      console.error("Could not confirm customer payment:", error);
+      toast(error instanceof Error ? error.message : "The payment could not be confirmed.");
+    }
+  }
   async function loadStoreProducts() {
     let data = await storeRequest("/api/store/products");
     if (!Array.isArray(data.products)) throw new Error("The shared catalog response is invalid.");
-    if (!data.products.length && state.profile.role === "Owner") {
+    if (!data.products.length && ["Owner", "Admin"].includes(state.profile.role)) {
       data = await storeRequest("/api/store/products/seed", {
         method: "POST",
         body: JSON.stringify({ products: state.products })
@@ -861,7 +896,7 @@
   }
   async function removeTeamAccount(id) {
     if (!canManage()) {
-      toast("Only the Owner can manage team accounts.");
+      toast("Only the Owner or Admin can manage all accounts.");
       return;
     }
     if (!window.confirm("Remove this team account? They will no longer be able to sign in.")) return;
@@ -935,21 +970,22 @@
     else if (action === "add-product") productForm();
     else if (action === "edit-product") { const item = state.products.find((product) => product.id === id); if (item) productForm(item); }
     else if (action === "delete-product") {
-      if (!canManage()) { toast("Only the Owner can delete products."); return; }
+      if (!canManage()) { toast("Only the Owner or Admin can delete products."); return; }
       if (window.confirm("Delete this product? This cannot be undone.")) deleteProduct(id);
     } else if (action === "adjust-stock") stockForm(id ? state.products.find((item) => item.id === id) : null);
     else if (action === "add-expense") {
-      if (!canManage()) { toast("Only the Owner can manage expenses."); return; }
+      if (!canManage()) { toast("Only the Owner or Admin can manage expenses."); return; }
       expenseForm();
     }
     else if (action === "delete-expense") {
-      if (!canManage()) { toast("Only the Owner can manage expenses."); return; }
+      if (!canManage()) { toast("Only the Owner or Admin can manage expenses."); return; }
       if (window.confirm("Delete this expense record?")) { state.expenses = state.expenses.filter((expense) => expense.id !== id); persist(); render(); toast("Expense removed."); }
     } else if (action === "add-employee") employeeForm();
     else if (action === "edit-employee") { const item = state.employees.find((person) => person.id === id); if (item) employeeForm(item); }
     else if (action === "delete-employee") removeTeamAccount(id);
     else if (action === "refresh-orders") loadStoreOrders().then(render).catch((error) => toast(error.message));
     else if (action === "advance-order") advanceOrder(id, button.dataset.status, button.dataset.nextStatus);
+    else if (action === "confirm-order-payment") confirmOrderPayment(id);
     else if (action === "approve-request") reviewApproval(id, "approve").catch((error) => toast(error.message));
     else if (action === "reject-request") reviewApproval(id, "reject").catch((error) => toast(error.message));
     else if (action === "cart-add") {
@@ -981,13 +1017,13 @@
       checkoutModal();
     }
     else if (action === "sale-details") {
-      if (!canManage()) { toast("Only the Owner can view sales history."); return; }
+      if (!canManage()) { toast("Only the Owner or Admin can view sales history."); return; }
       const sale = state.sales.find((item) => item.id === id);
       if (sale) saleDetails(sale);
     }
     else if (action === "export-products") downloadCSV("minimart-products.csv", [["Product ID", "Name", "Category", "Purchase price", "Selling price", "Quantity", "Expiration date"], ...state.products.map((item) => [item.id, item.name, item.category, item.buy, item.price, item.quantity, item.expires])]);
     else if (action === "export-sales") {
-      if (!canManage()) { toast("Only the Owner can export sales history."); return; }
+      if (!canManage()) { toast("Only the Owner or Admin can export sales history."); return; }
       downloadCSV("minimart-sales.csv", [["Transaction", "Date", "Customer", "Payment", "Items", "Total"], ...state.sales.map((item) => [item.id, item.date, item.customer, item.method, item.items.reduce((sum, line) => sum + line.quantity, 0), item.total])]);
     }
     else if (action === "print") {
@@ -1080,10 +1116,10 @@
       const linkedEmployee = state.employees.find((employee) => employee.email.toLowerCase() === data.user.email.toLowerCase());
       const photo = savedProfile.email.toLowerCase() === data.user.email.toLowerCase() ? savedProfile.photo : linkedEmployee?.photo;
       state.profile = { ...state.profile, name: data.user.name, email: data.user.email, role: normalizeRole(data.user.role), photo };
-      if (["Owner", "Manager", "Staff"].includes(state.profile.role)) await loadStoreProducts();
+      if (["Owner", "Admin", "Manager", "Staff"].includes(state.profile.role)) await loadStoreProducts();
       await loadStoreSales();
       await loadStoreOrders();
-      if (["Owner", "Staff"].includes(state.profile.role)) await loadTeamAccounts();
+      if (["Owner", "Admin", "Staff"].includes(state.profile.role)) await loadTeamAccounts();
       render();
     } catch (error) {
       console.error("Could not verify the MiniMart account session:", error);

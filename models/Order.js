@@ -15,6 +15,7 @@ const orderSchema = new mongoose.Schema({
   items: { type: [orderItemSchema], required: true },
   total: { type: Number, required: true, min: 0 },
   paymentMethod: { type: String, enum: ["Cash on delivery"], required: true, default: "Cash on delivery" },
+  paymentStatus: { type: String, enum: ["Unpaid", "Paid"], required: true, default: "Unpaid" },
   status: { type: String, enum: ["Placed", "Processing", "Ready", "Completed"], required: true, default: "Placed" }
 }, { timestamps: true });
 

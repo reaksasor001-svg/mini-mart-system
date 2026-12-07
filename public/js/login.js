@@ -3,8 +3,6 @@ const message = document.querySelector("#message");
 const setupStatus = document.querySelector("#setupStatus");
 const nameField = document.querySelector("#nameField");
 const nameInput = document.querySelector("#name");
-const roleField = document.querySelector("#roleField");
-const roleInput = document.querySelector("#role");
 const confirmField = document.querySelector("#confirmField");
 const confirmInput = document.querySelector("#confirmPassword");
 const passwordInput = document.querySelector("#password");
@@ -28,25 +26,22 @@ function updateMode() {
   document.querySelector("#modeIntro").textContent = setupMode
     ? "Set up the Owner account to get started."
     : signupMode
-      ? "Create an account and choose Staff, Manager, or Customer."
+      ? "Create your own customer account."
       : "Your shelves are waiting. Let’s get you in.";
-  document.querySelector("#noticeTitle").textContent = setupMode ? "Secure account setup" : signupMode ? "Choose your access" : "Secure sign in";
+  document.querySelector("#noticeTitle").textContent = setupMode ? "Secure account setup" : signupMode ? "Your customer account" : "Secure sign in";
   document.querySelector("#noticeText").textContent = setupMode
     ? "Your password is hashed before it is stored. The first account becomes the store Owner."
     : signupMode
-      ? "Create Staff, Manager, or Customer accounts with a different email address for each account."
+      ? "Your account and login are separate from every other customer."
       : "Your password is verified by the server and is never stored in your browser.";
   document.querySelector("#loginFooter").textContent = setupMode
     ? "Your first account will be the store Owner."
     : signupMode
-      ? "Staff can also create more Staff logins from Team members. Sign out to create another Customer account."
-      : "Sign in with your Owner, Manager, Staff, or Customer account.";
+      ? "Use a different email address for each account."
+      : "Sign in with your Admin, Owner, Manager, Staff, or Customer account.";
   nameField.hidden = !registering;
   nameInput.disabled = !registering;
   nameInput.required = registering;
-  roleField.hidden = !signupMode;
-  roleInput.disabled = !signupMode;
-  roleInput.required = signupMode;
   confirmField.hidden = !registering;
   confirmInput.disabled = !registering;
   confirmInput.required = registering;
@@ -104,9 +99,7 @@ form.addEventListener("submit", async (event) => {
   submitButton.disabled = true;
   submitButton.textContent = registering ? "Creating account…" : "Signing in…";
   try {
-    const body = registering
-      ? { name, email, password, ...(signupMode ? { role: roleInput.value } : {}) }
-      : { email, password };
+    const body = registering ? { name, email, password } : { email, password };
     const response = await fetch(registering ? "/api/auth/register" : "/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
