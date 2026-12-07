@@ -80,8 +80,9 @@
     $("#ordersList").innerHTML = state.orders.length ? state.orders.map((order) => {
       const summary = order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ");
       const shortId = order.id.slice(-7).toUpperCase();
-      return `<article class="order-card"><div class="order-main"><span class="order-icon">${icon("receipt")}</span><div><strong>Order #${escapeHTML(shortId)}</strong><p>${escapeHTML(dateLabel(order.createdAt))}</p><small>${escapeHTML(summary)} · ${escapeHTML(order.paymentMethod)}</small></div></div><div class="order-meta"><strong>${money(order.total)}</strong><span class="order-status">${escapeHTML(order.status)}</span></div></article>`;
-    }).join("") : `<div class="orders-empty">${icon("receipt")}<strong>No orders just yet</strong><span>Your order history will show up here after checkout.</span></div>`;
+      const paymentLabel = order.paymentStatus === "Paid" ? "Paid" : order.status === "Completed" ? "Payment confirmation pending" : "Payment due on delivery";
+      return `<article class="order-card"><div class="order-main"><strong>Order #${escapeHTML(shortId)} · ${escapeHTML(dateLabel(order.createdAt))}</strong><p>${escapeHTML(summary)}<br />${escapeHTML(order.paymentMethod)} · ${paymentLabel}</p></div><div class="order-meta"><strong>${money(order.total)}</strong><span class="order-status">${escapeHTML(order.status)}</span></div></article>`;
+    }).join("") : '<p class="empty-message">Your orders and personal report will appear here after checkout.</p>';
   }
   function renderCategories() {
     const categories = [...new Set(state.products.map((product) => product.category))].sort();

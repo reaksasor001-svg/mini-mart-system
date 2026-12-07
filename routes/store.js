@@ -1,4 +1,5 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const Product = require("../models/Product");
 const Order = require("../models/Order");
 const Sale = require("../models/Sale");
@@ -6,7 +7,7 @@ const StoreSetting = require("../models/StoreSetting");
 const { requireAuth } = require("./auth");
 
 const router = express.Router();
-const staffRoles = ["Owner", "Manager", "Staff", "Cashier"];
+const staffRoles = ["Admin", "Owner", "Manager", "Staff"];
 
 function requireRoles(roles) {
   return (req, res, next) => {
@@ -64,6 +65,7 @@ function orderForUser(order) {
     })),
     total: order.total,
     paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus || "Unpaid",
     status: order.status,
     createdAt: order.createdAt,
     ...(customer ? { customerId: customer } : {})
@@ -94,7 +96,7 @@ router.get("/products", async (req, res, next) => {
   }
 });
 
-router.post("/products/seed", requireRoles(["Owner"]), async (req, res, next) => {
+router.post("/products/seed", requireRoles(["Owner", "Admin"]), async (req, res, next) => {
   const products = req.body?.products;
   if (!Array.isArray(products) || products.length === 0 || products.length > 500) {
     return res.status(400).json({ error: "Provide between 1 and 500 products to initialize the store catalog." });
@@ -129,7 +131,7 @@ router.post("/products/seed", requireRoles(["Owner"]), async (req, res, next) =>
   }
 });
 
-router.post("/products", requireRoles(["Owner", "Manager"]), async (req, res, next) => {
+router.post("/products", requireRoles(["Owner", "Admin", "Manager"]), async (req, res, next) => {
   const product = normalizeProduct(req.body);
   if (!product) return res.status(400).json({ error: "Check the product details and try again." });
   try {
@@ -142,7 +144,7 @@ router.post("/products", requireRoles(["Owner", "Manager"]), async (req, res, ne
   }
 });
 
-router.patch("/products/:productId", requireRoles(["Owner", "Manager"]), async (req, res, next) => {
+router.patch("/products/:productId", requireRoles(["Owner", "Admin", "Manager"]), async (req, res, next) => {
   const product = normalizeProduct(req.body);
   if (!product) return res.status(400).json({ error: "Check the product details and try again." });
   try {
@@ -156,7 +158,7 @@ router.patch("/products/:productId", requireRoles(["Owner", "Manager"]), async (
   }
 });
 
-router.delete("/products/:productId", requireRoles(["Owner"]), async (req, res, next) => {
+router.delete("/products/:productId", requireRoles(["Owner", "Admin"]), async (req, res, next) => {
   try {
     const removed = await Product.findOneAndDelete({ productId: req.params.productId });
     if (!removed) return res.status(404).json({ error: "Product not found." });
@@ -166,7 +168,7 @@ router.delete("/products/:productId", requireRoles(["Owner"]), async (req, res, 
   }
 });
 
-router.post("/products/:productId/stock", requireRoles(["Owner", "Manager"]), async (req, res, next) => {
+router.post("/products/:productId/stock", requireRoles(["Owner", "Admin", "Manager"]), async (req, res, next) => {
   const quantity = Number(req.body?.quantity);
   if (!Number.isInteger(quantity) || quantity <= 0 || quantity > 100000000) {
     return res.status(400).json({ error: "Enter a whole number of units greater than zero." });
@@ -198,7 +200,7 @@ router.get("/sales", requireRoles(staffRoles), async (req, res, next) => {
   }
 });
 
-router.post("/sales/checkout", requireRoles(["Owner", "Staff", "Cashier"]), async (req, res, next) => {
+router.post("/sales/checkout", requireRoles(["Owner", "Admin", "Staff"]), async (req, res, next) => {
   const requestedItems = req.body?.items;
   const method = req.body?.method;
   if (!["Cash", "QR Payment"].includes(method)) return res.status(400).json({ error: "Choose Cash or QR Payment." });
@@ -375,6 +377,27 @@ router.patch("/orders/:orderId/status", requireRoles(staffRoles), async (req, re
     );
     if (!order) return res.status(409).json({ error: "The order has changed. Refresh the orders list and try again." });
     res.json({ order: orderForUser(order) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.patch("/orders/:orderId/payment", requireRoles(staffRoles), async (req, res, next) => {
+  if (!mongoose.isValidObjectId(req.params.orderId)) return res.status(404).json({ error: "Order not found." });
+  if (req.body?.paymentStatus !== "Paid") return res.status(400).json({ error: "Payment can only be confirmed as paid." });
+
+  try {
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.orderId, status: "Completed", paymentStatus: { $ne: "Paid" } },
+      { $set: { paymentStatus: "Paid" } },
+      { returnDocument: "after", runValidators: true }
+    );
+    if (order) return res.json({ order: orderForUser(order) });
+
+    const existing = await Order.findById(req.params.orderId);
+    if (!existing) return res.status(404).json({ error: "Order not found." });
+    if (existing.paymentStatus === "Paid") return res.json({ order: orderForUser(existing) });
+    return res.status(409).json({ error: "Complete the delivery before confirming cash payment." });
   } catch (error) {
     next(error);
   }
