@@ -97,13 +97,16 @@ router.post("/register", async (req, res, next) => {
   try {
     const setupRequired = !(await User.exists({}));
     const role = setupRequired ? "Owner" : req.body?.role;
-    if (!setupRequired && !["Manager", "Staff"].includes(role)) {
-      return res.status(400).json({ error: "Choose Manager or Staff for your account." });
+    if (!setupRequired && !["Manager", "Staff", "Customer"].includes(role)) {
+      return res.status(400).json({ error: "Choose Staff, Manager, or Customer for your account." });
     }
     const passwordHash = await bcrypt.hash(password, 12);
     const user = await User.create({ name, email, passwordHash, role });
     setSessionCookie(res, user._id);
-    res.status(201).json({ user: publicUser(user) });
+    res.status(201).json({
+      user: publicUser(user),
+      ...(role === "Customer" ? { message: "Customer account created. Browse products and place cash-on-delivery orders." } : {})
+    });
   } catch (error) {
     if (error.code === 11000) return res.status(409).json({ error: "That email is already in use or the Owner account was just created." });
     next(error);
@@ -131,23 +134,27 @@ router.get("/me", requireAuth, (req, res) => {
   res.json({ user: publicUser(req.user) });
 });
 
-router.get("/users", requireAuth, requireOwner, async (req, res, next) => {
+router.get("/users", requireAuth, async (req, res, next) => {
+  if (!["Owner", "Staff"].includes(req.user.role)) return res.status(403).json({ error: "Your account cannot view team accounts." });
   try {
-    const users = await User.find({ role: { $in: ["Manager", "Staff"] } }).select("name email role createdAt").sort({ createdAt: 1 });
+    const filter = req.user.role === "Owner" ? { role: { $in: ["Manager", "Staff"] } } : { role: "Staff" };
+    const users = await User.find(filter).select("name email role createdAt").sort({ createdAt: 1 });
     res.json({ users: users.map(publicUser) });
   } catch (error) {
     next(error);
   }
 });
 
-router.post("/users", requireAuth, requireOwner, async (req, res, next) => {
+router.post("/users", requireAuth, async (req, res, next) => {
+  if (!["Owner", "Staff"].includes(req.user.role)) return res.status(403).json({ error: "Your account cannot create team accounts." });
   const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
   const password = typeof req.body?.password === "string" ? req.body.password : "";
   const role = typeof req.body?.role === "string" ? req.body.role : "";
   const validationError = validateCredentials(name, email, password);
   if (validationError) return res.status(400).json({ error: validationError });
-  if (!["Manager", "Staff"].includes(role)) return res.status(400).json({ error: "Choose Manager or Staff for a team account." });
+  const allowedRoles = req.user.role === "Owner" ? ["Manager", "Staff"] : ["Staff"];
+  if (!allowedRoles.includes(role)) return res.status(400).json({ error: req.user.role === "Owner" ? "Choose Manager or Staff for a team account." : "Staff can create Staff accounts only." });
 
   try {
     const user = await User.create({ name, email, passwordHash: await bcrypt.hash(password, 12), role });

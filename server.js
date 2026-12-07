@@ -3,6 +3,7 @@ const dotenv = require("dotenv");
 const path = require("path");
 const connectDB = require("./config/db");
 const { router: authRouter, findAuthenticatedUser } = require("./routes/auth");
+const storeRouter = require("./routes/store");
 
 dotenv.config();
 
@@ -13,6 +14,7 @@ const PORT = process.env.PORT || 5000;
 app.disable("x-powered-by");
 app.use(express.json({ limit: "10kb" }));
 app.use("/api/auth", authRouter);
+app.use("/api/store", storeRouter);
 
 app.get("/api/test", (req, res) => {
   res.json({ message: "Mini Mart API is working!" });
@@ -29,8 +31,21 @@ app.get("/login.html", async (req, res, next) => {
 
 app.get(["/", "/index.html"], async (req, res, next) => {
   try {
-    if (!(await findAuthenticatedUser(req, res))) return res.redirect("/login.html");
+    const user = await findAuthenticatedUser(req, res);
+    if (!user) return res.redirect("/login.html");
+    if (user.role === "Customer") return res.redirect("/customer.html");
     res.sendFile(path.join(publicDirectory, "index.html"));
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get("/customer.html", async (req, res, next) => {
+  try {
+    const user = await findAuthenticatedUser(req, res);
+    if (!user) return res.redirect("/login.html");
+    if (user.role !== "Customer") return res.redirect("/");
+    res.sendFile(path.join(publicDirectory, "customer.html"));
   } catch (error) {
     next(error);
   }
