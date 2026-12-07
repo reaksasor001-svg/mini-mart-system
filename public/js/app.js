@@ -10,6 +10,7 @@
     Owner: ["dashboard", "products", "inventory", "pos", "sales", "orders", "expenses", "reports", "employees", "approvals"],
     Manager: ["reports", "orders", "approvals"],
     Staff: ["products", "inventory", "pos", "orders", "employees"],
+    Cashier: ["pos", "orders"],
     Customer: []
   };
   const dateOffset = (days) => {

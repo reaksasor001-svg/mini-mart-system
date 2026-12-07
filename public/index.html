@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f6f7f2" />
+    <meta name="theme-color" content="#f5f8f6" />
     <title>MiniMart — Store dashboard</title>
-    <link rel="stylesheet" href="./css/styles.css?v=20261206-9" />
+    <link rel="stylesheet" href="./css/styles.css?v=20261207-manager2" />
   </head>
   <body>
     <div class="app-shell">
@@ -24,17 +24,17 @@
         </div>
         <span class="nav-label">WORKSPACE</span>
         <nav class="main-nav" aria-label="Main navigation">
-          <button class="nav-link active" data-page="dashboard"><span class="nav-icon">⌂</span>Overview</button>
-          <button class="nav-link" data-page="products"><span class="nav-icon">▦</span>Products</button>
-          <button class="nav-link" data-page="inventory"><span class="nav-icon">▤</span>Inventory <span class="nav-badge" id="stock-badge">0</span></button>
-          <button class="nav-link" data-page="pos"><span class="nav-icon">▣</span>Point of sale <span class="nav-shortcut">⌘ K</span></button>
-          <button class="nav-link" data-page="sales"><span class="nav-icon">↗</span>Sales history</button>
-          <button class="nav-link" data-page="orders"><span class="nav-icon">▣</span>Customer orders</button>
-          <button class="nav-link" data-page="expenses"><span class="nav-icon">↙</span>Expenses</button>
-          <button class="nav-link" data-page="reports"><span class="nav-icon">▥</span>Reports</button>
-          <button class="nav-link" data-page="approvals"><span class="nav-icon">✓</span>Approvals <span class="nav-badge" id="approval-badge">0</span></button>
+          <button class="nav-link active" data-page="dashboard"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"></path></svg></span>Overview</button>
+          <button class="nav-link" data-page="products"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 9h8M8 13h8M8 17h4"></path></svg></span>Products</button>
+          <button class="nav-link" data-page="inventory"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5z"></path><path d="m3 8 9 5 9-5M3 8v9l9 5 9-5V8M12 13v9"></path></svg></span>Inventory <span class="nav-badge" id="stock-badge">0</span></button>
+          <button class="nav-link" data-page="pos"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M7 9h10M7 13h4M7 16h2"></path></svg></span>Point of sale <span class="nav-shortcut">⌘ K</span></button>
+          <button class="nav-link" data-page="sales"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V5M4 18h17M8 15l4-5 3 2 5-7"></path><path d="M16 5h4v4"></path></svg></span>Sales history</button>
+          <button class="nav-link" data-page="orders"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"></path><path d="M8 8h8M8 12h8M8 16h5"></path></svg></span>Customer orders</button>
+          <button class="nav-link" data-page="expenses"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18M7 15h3"></path></svg></span>Expenses</button>
+          <button class="nav-link" data-page="reports"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"></path><rect x="8" y="11" width="3" height="5" rx="1"></rect><rect x="14" y="7" width="3" height="9" rx="1"></rect></svg></span>Reports</button>
+          <button class="nav-link" data-page="approvals"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"></path><circle cx="12" cy="12" r="9"></circle></svg></span>Approvals <span class="nav-badge" id="approval-badge">0</span></button>
           <span class="nav-label nav-label-spaced">MANAGE</span>
-          <button class="nav-link" data-page="employees"><span class="nav-icon">♙</span>Team members</button>
+          <button class="nav-link" data-page="employees"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5.2a3.5 3.5 0 0 1 0 6.6M17 14a6 6 0 0 1 4.5 6"></path></svg></span>Team members</button>
         </nav>
         <div class="sidebar-bottom">
           <div class="help-card"><span class="help-spark">✳</span><strong>Need a hand?</strong><small>Your store is looking good. Need help setting things up?</small><button data-action="help">Visit help center <span>↗</span></button></div>
@@ -44,9 +44,9 @@
 
       <main class="main-area">
         <header class="topbar">
-          <button class="mobile-menu" data-action="menu" aria-label="Toggle menu">☰</button>
+          <button class="mobile-menu" data-action="menu" aria-label="Toggle menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
           <div class="breadcrumbs"><span>Workspace</span><span class="crumb-slash">/</span><strong id="breadcrumb-current">Overview</strong></div>
-          <div class="topbar-actions"><span class="today-label" id="today-label"></span><div class="notification-anchor"><button class="icon-button notification-button" data-action="notifications" aria-label="Notifications" aria-expanded="false" aria-controls="notifications-popover">♧<i></i></button><section class="notification-popover" id="notifications-popover" role="dialog" aria-labelledby="notifications-title" hidden></section></div><span class="topbar-divider"></span><button class="topbar-avatar account-trigger" data-action="account" aria-label="View account">JD</button></div>
+          <div class="topbar-actions"><span class="today-label" id="today-label"></span><div class="notification-anchor"><button class="icon-button notification-button" data-action="notifications" aria-label="Notifications" aria-expanded="false" aria-controls="notifications-popover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"></path></svg><i></i></button><section class="notification-popover" id="notifications-popover" role="dialog" aria-labelledby="notifications-title" hidden></section></div><span class="topbar-divider"></span><button class="topbar-avatar account-trigger" data-action="account" aria-label="View account">JD</button></div>
         </header>
         <section class="page-content" id="page-content" aria-live="polite"></section>
       </main>

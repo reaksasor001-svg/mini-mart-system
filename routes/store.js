@@ -278,6 +278,14 @@ router.post("/sales/checkout", requireRoles(["Owner", "Admin", "Staff"]), async 
 
 router.post("/orders", requireRoles(["Customer"]), async (req, res, next) => {
   const requestedItems = req.body?.items;
+  const paymentMethod = req.body?.paymentMethod;
+  if (!["Cash on delivery", "Cash", "QR Payment"].includes(paymentMethod)) {
+    return res.status(400).json({ error: "Choose Cash on delivery, Cash, or QR Payment." });
+  }
+  const requestedCash = Number(req.body?.cashReceived);
+  if (paymentMethod === "Cash" && (!Number.isFinite(requestedCash) || requestedCash < 0)) {
+    return res.status(400).json({ error: "Enter the cash amount received." });
+  }
   if (!Array.isArray(requestedItems) || requestedItems.length === 0 || requestedItems.length > 30) {
     return res.status(400).json({ error: "Add between 1 and 30 products to your order." });
   }
@@ -312,13 +320,17 @@ router.post("/orders", requireRoles(["Customer"]), async (req, res, next) => {
       items.push({ productId: product.productId, name: product.name, emoji: product.emoji, price: product.price, quantity });
     }
     const total = Math.round(items.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100) / 100;
+    if (paymentMethod === "Cash" && requestedCash < total) {
+      await restoreReservedStock(reserved);
+      return res.status(400).json({ error: "Cash received must cover the amount due." });
+    }
     const order = await Order.create({
       customer: req.user._id,
       customerName: req.user.name,
       customerEmail: req.user.email,
       items,
       total,
-      paymentMethod: "Cash on delivery"
+      paymentMethod
     });
     res.status(201).json({ order: orderForUser(order) });
   } catch (error) {

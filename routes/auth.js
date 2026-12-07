@@ -129,6 +129,7 @@ router.post("/login", async (req, res, next) => {
     setSessionCookie(res, user._id);
     res.json({ user: publicUser(user) });
   } catch (error) {
+    console.error("Login failed:", error && error.stack ? error.stack : error);
     next(error);
   }
 });

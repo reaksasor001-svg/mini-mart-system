@@ -54,7 +54,7 @@ app.get("/customer.html", async (req, res, next) => {
 app.use(express.static(publicDirectory, { index: false }));
 
 app.use((error, req, res, next) => {
-  console.error("Request failed:", error.name || "Error");
+  console.error("Request failed:", error.name || "Error", error.message || "");
   if (res.headersSent) return next(error);
   res.status(500).json({ error: "The server could not complete that request." });
 });
