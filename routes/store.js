@@ -1,4 +1,5 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const Product = require("../models/Product");
 const Order = require("../models/Order");
 const Sale = require("../models/Sale");
@@ -64,6 +65,7 @@ function orderForUser(order) {
     })),
     total: order.total,
     paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus || "Unpaid",
     status: order.status,
     createdAt: order.createdAt,
     ...(customer ? { customerId: customer } : {})
@@ -389,6 +391,27 @@ router.patch("/orders/:orderId/status", requireRoles(staffRoles), async (req, re
     );
     if (!order) return res.status(409).json({ error: "The order has changed. Refresh the orders list and try again." });
     res.json({ order: orderForUser(order) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.patch("/orders/:orderId/payment", requireRoles(staffRoles), async (req, res, next) => {
+  if (!mongoose.isValidObjectId(req.params.orderId)) return res.status(404).json({ error: "Order not found." });
+  if (req.body?.paymentStatus !== "Paid") return res.status(400).json({ error: "Payment can only be confirmed as paid." });
+
+  try {
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.orderId, status: "Completed", paymentStatus: { $ne: "Paid" } },
+      { $set: { paymentStatus: "Paid" } },
+      { returnDocument: "after", runValidators: true }
+    );
+    if (order) return res.json({ order: orderForUser(order) });
+
+    const existing = await Order.findById(req.params.orderId);
+    if (!existing) return res.status(404).json({ error: "Order not found." });
+    if (existing.paymentStatus === "Paid") return res.json({ order: orderForUser(existing) });
+    return res.status(409).json({ error: "Complete the delivery before confirming cash payment." });
   } catch (error) {
     next(error);
   }

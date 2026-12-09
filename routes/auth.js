@@ -98,11 +98,17 @@ router.post("/register", async (req, res, next) => {
     const setupRequired = !(await User.exists({}));
     const role = setupRequired ? "Admin" : "Customer";
     const passwordHash = await bcrypt.hash(password, 12);
-    const user = await User.create({ name, email, passwordHash, role });
+    let user;
+    try {
+      user = await User.create({ name, email, passwordHash, role });
+    } catch (error) {
+      if (role !== "Owner" || error.code !== 11000 || !error.keyPattern?.role) throw error;
+      user = await User.create({ name, email, passwordHash, role: "Customer" });
+    }
     setSessionCookie(res, user._id);
     res.status(201).json({
       user: publicUser(user),
-      ...(role === "Customer" ? { message: "Customer account created. Browse products and place cash-on-delivery orders." } : {})
+      ...(user.role === "Customer" ? { message: "Customer account created. Browse products and place cash-on-delivery orders." } : {})
     });
   } catch (error) {
     if (error.code === 11000) return res.status(409).json({ error: "That email is already in use or the Admin account was just created." });
@@ -158,7 +164,7 @@ router.post("/users", requireAuth, async (req, res, next) => {
     const user = await User.create({ name, email, passwordHash: await bcrypt.hash(password, 12), role });
     res.status(201).json({ user: publicUser(user) });
   } catch (error) {
-    if (error.code === 11000) return res.status(409).json({ error: "That email address already has an account." });
+    if (error.code === 11000) return res.status(409).json({ error: "That email is already in use, or an Owner account already exists." });
     next(error);
   }
 });
@@ -182,6 +188,9 @@ router.patch("/users/:userId", requireAuth, requireAdmin, async (req, res, next)
   try {
     const user = await User.findOne({ _id: req.params.userId, role: { $in: ["Manager", "Staff"] } });
     if (!user) return res.status(404).json({ error: "Team account not found." });
+    if (user.role === "Admin" && role !== "Admin" && await User.countDocuments({ role: "Admin" }) <= 1) {
+      return res.status(409).json({ error: "Create another Admin before changing the last Admin's role." });
+    }
     user.name = name;
     user.email = email;
     user.role = role;
@@ -189,7 +198,7 @@ router.patch("/users/:userId", requireAuth, requireAdmin, async (req, res, next)
     await user.save();
     res.json({ user: publicUser(user) });
   } catch (error) {
-    if (error.code === 11000) return res.status(409).json({ error: "That email address already has an account." });
+    if (error.code === 11000) return res.status(409).json({ error: "That email is already in use, or an Owner account already exists." });
     next(error);
   }
 });
@@ -200,6 +209,11 @@ router.delete("/users/:userId", requireAuth, requireAdmin, async (req, res, next
   try {
     const user = await User.findOneAndDelete({ _id: req.params.userId, role: { $in: ["Manager", "Staff"] } });
     if (!user) return res.status(404).json({ error: "Team account not found." });
+    if (String(user._id) === String(req.user._id)) return res.status(400).json({ error: "You cannot remove the Admin account you are currently using." });
+    if (user.role === "Admin" && await User.countDocuments({ role: "Admin" }) <= 1) {
+      return res.status(409).json({ error: "Create another Admin before removing the last Admin account." });
+    }
+    await user.deleteOne();
     res.status(204).end();
   } catch (error) {
     next(error);

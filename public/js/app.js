@@ -325,9 +325,15 @@
     const query = (state.queries.employees || "").toLowerCase();
     const employees = state.employees.filter((employee) => `${employee.name} ${employee.email} ${employee.role}`.toLowerCase().includes(query));
     const canCreateAccount = canManage() || state.profile.role === "Staff";
-    const action = canCreateAccount ? `<button class="button button-primary" data-action="add-employee"><span class="button-icon">＋</span>${canManage() ? "Add team member" : "Create staff account"}</button>` : "";
-    return `${pageHeading("Team members", canManage() ? "Manage the people who make your store feel like home." : "Create additional Staff logins for your store.", action)}
-      <div class="page-toolbar"><div class="filter-row">${searchBox("Search team")}</div><span class="panel-subtitle">${state.employees.length} team members</span></div>
+    const action = canCreateAccount ? `<button class="button button-primary" data-action="add-employee"><span class="button-icon">＋</span>${canManage() ? "Add account" : "Create staff account"}</button>` : "";
+    const heading = state.profile.role === "Admin" ? "Manage all accounts and store access." : canManage() ? "Manage the people who make your store feel like home." : "Create additional Staff logins for your store.";
+    const accountNote = state.profile.role === "Admin"
+      ? "Admin can manage every role and all store data. Keep at least one Admin account active."
+      : state.profile.role === "Owner"
+        ? "Create Admin, Manager, and Staff logins here. Admin accounts can manage every role."
+        : "Staff accounts can create additional Staff logins only. Share temporary passwords privately and ask each person to change theirs after signing in.";
+    return `${pageHeading(state.profile.role === "Admin" ? "Accounts" : "Team members", heading, action)}
+      <div class="page-toolbar"><div class="filter-row">${searchBox("Search team")}</div><span class="panel-subtitle">${state.employees.length} ${state.profile.role === "Admin" ? "accounts" : "team members"}</span></div>
       ${state.employeeLoadError ? `<p class="login-message" role="alert">${escapeHTML(state.employeeLoadError)}</p>` : ""}
       <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Team member</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${employees.map((employee) => `<tr><td><div class="product-name-cell"><span class="employee-avatar">${avatarContent(employee.name, employee.photo)}</span><strong>${escapeHTML(employee.name)}</strong></div></td><td>${escapeHTML(employee.email)}</td><td><span class="pill pill-gray">${escapeHTML(employee.role)}</span></td><td><span class="pill pill-green">Active</span></td><td>${canManage() ? `<button class="table-action" data-action="edit-employee" data-id="${escapeHTML(employee.id)}" aria-label="Edit team member">···</button>` : ""}</td></tr>`).join("") || emptyRow(5, state.employeeLoadError ? "Team accounts could not be loaded." : query ? "No team members match your search." : "No team accounts yet. Create a team account to give them login access.")}</tbody></table></div></section><p class="panel-subtitle" style="margin-top:12px">${canManage() ? "Create Manager and Staff logins here. Share temporary passwords privately and ask each person to change theirs from Account after signing in." : "Staff accounts can create additional Staff logins only. Share temporary passwords privately and ask each person to change theirs after signing in."}</p>`;
   }
@@ -342,13 +348,18 @@
 
   function ordersPage() {
     const orders = state.orders;
-    return `${pageHeading("Customer orders", "Track cash-on-delivery orders placed through the customer shop.", `<button class="button" data-action="refresh-orders">↻ &nbsp;Refresh</button>`)}
+    return `${pageHeading("Customer orders", "Track deliveries and confirm cash received from customers.", `<button class="button" data-action="refresh-orders">↻ &nbsp;Refresh</button>`)}
       <div class="page-toolbar"><span class="panel-subtitle">${orders.length} recent orders</span></div>
-      <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Placed</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody>${orders.map((order) => {
+      <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Placed</th><th>Total</th><th>Status</th><th>Payment</th><th></th></tr></thead><tbody>${orders.map((order) => {
         const nextStatus = { Placed: "Processing", Processing: "Ready", Ready: "Completed" }[order.status];
         const summary = order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ");
-        return `<tr><td><strong>#${escapeHTML(order.id.slice(-7).toUpperCase())}</strong></td><td>${escapeHTML(order.customerName)}<small style="display:block;color:#8b948d;margin-top:3px">${escapeHTML(order.customerEmail)}</small></td><td>${escapeHTML(summary)}</td><td>${shortDate(order.createdAt)} · ${timeLabel(order.createdAt)}</td><td><strong>${money(order.total)}</strong></td><td><span class="pill ${order.status === "Completed" ? "pill-green" : "pill-yellow"}">${escapeHTML(order.status)}</span></td><td>${nextStatus ? `<button class="button button-small button-primary" data-action="advance-order" data-id="${escapeHTML(order.id)}" data-status="${escapeHTML(order.status)}" data-next-status="${nextStatus}">Mark ${nextStatus.toLowerCase()}</button>` : ""}</td></tr>`;
-      }).join("") || emptyRow(7, "Customer orders will appear here.")}</tbody></table></div></section>`;
+        const payment = order.paymentStatus === "Paid"
+          ? '<span class="pill pill-green">Paid</span>'
+          : order.status === "Completed"
+            ? `<button class="button button-small button-primary" data-action="confirm-order-payment" data-id="${escapeHTML(order.id)}">Confirm cash received</button>`
+            : '<span class="pill pill-yellow">Due on delivery</span>';
+        return `<tr><td><strong>#${escapeHTML(order.id.slice(-7).toUpperCase())}</strong></td><td>${escapeHTML(order.customerName)}<small style="display:block;color:#8b948d;margin-top:3px">${escapeHTML(order.customerEmail)}</small></td><td>${escapeHTML(summary)}</td><td>${shortDate(order.createdAt)} · ${timeLabel(order.createdAt)}</td><td><strong>${money(order.total)}</strong></td><td><span class="pill ${order.status === "Completed" ? "pill-green" : "pill-yellow"}">${escapeHTML(order.status)}</span></td><td>${payment}</td><td>${nextStatus ? `<button class="button button-small button-primary" data-action="advance-order" data-id="${escapeHTML(order.id)}" data-status="${escapeHTML(order.status)}" data-next-status="${nextStatus}">Mark ${nextStatus.toLowerCase()}</button>` : ""}</td></tr>`;
+      }).join("") || emptyRow(8, "Customer orders will appear here.")}</tbody></table></div></section>`;
   }
 
   const renderers = { dashboard, products: productsPage, inventory: inventoryPage, pos: posPage, sales: salesPage, orders: ordersPage, expenses: expensesPage, reports: reportsPage, employees: employeesPage, approvals: approvalsPage };
@@ -538,7 +549,9 @@
     const note = employee
       ? "Leave the password blank to keep it unchanged. Only the Admin can reset a team member’s password."
       : canManage()
-        ? "Use at least 8 characters. Share this temporary password privately; the employee can change it from Account after signing in."
+        ? state.profile.role === "Admin"
+          ? "Use at least 8 characters. Admin accounts can change every role and manage all store data; assign this role only to trusted users."
+          : "Use at least 8 characters. Share this temporary password privately; the employee can change it from Account after signing in."
         : "Staff can create multiple Staff accounts. Use at least 8 characters and share the temporary password privately.";
     showModal(employee ? "Edit team account" : canManage() ? "Create a team account" : "Create a Staff account", "This creates real sign-in access for the selected role.", `<div class="form-grid">${field("Full name", "name", item.name)}${field("Email address", "email", item.email, "email", true, 'autocomplete="off"')}${selectField("Role", "role", roles, item.role)}${passwordField}<p class="panel-subtitle full" style="grid-column:1/-1">${escapeHTML(note)}</p></div>${employee && canManage() ? `<button type="button" class="button button-danger" style="margin-top:12px" data-action="delete-employee" data-id="${escapeHTML(employee.id)}">Remove team account</button>` : ""}`, async (form) => {
       const payload = {
@@ -565,6 +578,10 @@
       if (employee) state.employees = state.employees.map((person) => person.id === employee.id ? account : person);
       else state.employees.push(account);
       state.employeeLoadError = "";
+      if (employee && employee.email.toLowerCase() === state.profile.email.toLowerCase()) {
+        window.location.assign("/");
+        return;
+      }
       render();
       toast(employee ? "Team account updated." : `${account.role} account created. They can now sign in.`);
     }, employee ? "Save account" : "Create account");
@@ -877,6 +894,20 @@
       toast(error instanceof Error ? error.message : "The order status could not be updated.");
     }
   }
+  async function confirmOrderPayment(id) {
+    try {
+      const { order } = await storeRequest(`/api/store/orders/${encodeURIComponent(id)}/payment`, {
+        method: "PATCH",
+        body: JSON.stringify({ paymentStatus: "Paid" })
+      });
+      state.orders = state.orders.map((item) => item.id === id ? order : item);
+      render();
+      toast("Cash payment confirmed.");
+    } catch (error) {
+      console.error("Could not confirm customer payment:", error);
+      toast(error instanceof Error ? error.message : "The payment could not be confirmed.");
+    }
+  }
   async function loadStoreProducts() {
     let data = await storeRequest("/api/store/products");
     if (!Array.isArray(data.products)) throw new Error("The shared catalog response is invalid.");
@@ -998,6 +1029,7 @@
     else if (action === "delete-employee") removeTeamAccount(id);
     else if (action === "refresh-orders") loadStoreOrders().then(render).catch((error) => toast(error.message));
     else if (action === "advance-order") advanceOrder(id, button.dataset.status, button.dataset.nextStatus);
+    else if (action === "confirm-order-payment") confirmOrderPayment(id);
     else if (action === "approve-request") reviewApproval(id, "approve").catch((error) => toast(error.message));
     else if (action === "reject-request") reviewApproval(id, "reject").catch((error) => toast(error.message));
     else if (action === "cart-add") {
