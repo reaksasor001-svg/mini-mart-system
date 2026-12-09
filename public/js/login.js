@@ -3,8 +3,6 @@ const message = document.querySelector("#message");
 const setupStatus = document.querySelector("#setupStatus");
 const nameField = document.querySelector("#nameField");
 const nameInput = document.querySelector("#name");
-const roleField = document.querySelector("#roleField");
-const roleInput = document.querySelector("#role");
 const confirmField = document.querySelector("#confirmField");
 const confirmInput = document.querySelector("#confirmPassword");
 const passwordInput = document.querySelector("#password");
@@ -26,32 +24,29 @@ function updateMode() {
   document.querySelector("#modeEyebrow").textContent = setupMode ? "FIRST-TIME SETUP" : signupMode ? "CREATE ACCOUNT" : "WELCOME BACK";
   document.querySelector("#modeTitle").textContent = setupMode ? "Create your store account" : signupMode ? "Create your account" : "Sign in to your store";
   document.querySelector("#modeIntro").textContent = setupMode
-    ? "Set up the Owner account to get started."
+    ? "Set up the Admin account to get started."
     : signupMode
-      ? "Create an account and choose Staff, Cashier, Manager, or Customer."
+      ? "Create a Customer account to browse products and place orders."
       : "Your shelves are waiting. Let’s get you in.";
-  document.querySelector("#noticeTitle").textContent = setupMode ? "Secure account setup" : signupMode ? "Choose your access" : "Secure sign in";
+  document.querySelector("#noticeTitle").textContent = setupMode ? "Secure account setup" : signupMode ? "Customer account" : "Secure sign in";
   document.querySelector("#noticeText").textContent = setupMode
-    ? "Your password is hashed before it is stored. The first account becomes the store Owner."
+    ? "Your password is hashed before it is stored. The first account becomes the store Admin."
     : signupMode
-      ? "Create Staff, Cashier, Manager, or Customer accounts with a different email address for each account."
+      ? "Customer accounts can be created here. Store team accounts are created by the Admin or Staff."
       : "Your password is verified by the server and is never stored in your browser.";
   document.querySelector("#loginFooter").textContent = setupMode
-    ? "Your first account will be the store Owner."
+    ? "Your first account will be the store Admin."
     : signupMode
-      ? "Staff can also create more Staff logins from Team members. Sign out to create another Customer account."
-      : "Sign in with your Owner, Manager, Staff, Cashier, or Customer account.";
+      ? "Store team accounts are managed separately by the Admin or Staff."
+      : "Sign in with your Admin, Manager, Staff, or Customer account.";
   nameField.hidden = !registering;
   nameInput.disabled = !registering;
   nameInput.required = registering;
-  roleField.hidden = !signupMode;
-  roleInput.disabled = !signupMode;
-  roleInput.required = signupMode;
   confirmField.hidden = !registering;
   confirmInput.disabled = !registering;
   confirmInput.required = registering;
   passwordInput.autocomplete = registering ? "new-password" : "current-password";
-  submitButton.innerHTML = `${setupMode ? "Create owner account" : signupMode ? "Create account" : "Sign in"} <span>→</span>`;
+  submitButton.innerHTML = `${setupMode ? "Create Admin account" : signupMode ? "Create account" : "Sign in"} <span>→</span>`;
   accountSwitch.hidden = setupMode;
   accountSwitchText.textContent = signupMode ? "Already have an account?" : "New to MiniMart?";
   accountSwitchLink.textContent = signupMode ? "Sign in" : "Create an account";
@@ -104,9 +99,7 @@ form.addEventListener("submit", async (event) => {
   submitButton.disabled = true;
   submitButton.textContent = registering ? "Creating account…" : "Signing in…";
   try {
-    const body = registering
-      ? { name, email, password, ...(signupMode ? { role: roleInput.value } : {}) }
-      : { email, password };
+    const body = registering ? { name, email, password } : { email, password };
     const response = await fetch(registering ? "/api/auth/register" : "/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -121,7 +114,7 @@ form.addEventListener("submit", async (event) => {
     passwordInput.focus();
   } finally {
     submitButton.disabled = false;
-    submitButton.innerHTML = `${setupMode ? "Create owner account" : signupMode ? "Create account" : "Sign in"} <span>→</span>`;
+    submitButton.innerHTML = `${setupMode ? "Create Admin account" : signupMode ? "Create account" : "Sign in"} <span>→</span>`;
   }
 });
 

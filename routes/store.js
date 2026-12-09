@@ -6,7 +6,7 @@ const StoreSetting = require("../models/StoreSetting");
 const { requireAuth } = require("./auth");
 
 const router = express.Router();
-const staffRoles = ["Owner", "Manager", "Staff", "Cashier"];
+const staffRoles = ["Admin", "Manager", "Staff"];
 
 function requireRoles(roles) {
   return (req, res, next) => {
@@ -94,7 +94,7 @@ router.get("/products", async (req, res, next) => {
   }
 });
 
-router.post("/products/seed", requireRoles(["Owner"]), async (req, res, next) => {
+router.post("/products/seed", requireRoles(["Admin"]), async (req, res, next) => {
   const products = req.body?.products;
   if (!Array.isArray(products) || products.length === 0 || products.length > 500) {
     return res.status(400).json({ error: "Provide between 1 and 500 products to initialize the store catalog." });
@@ -129,7 +129,7 @@ router.post("/products/seed", requireRoles(["Owner"]), async (req, res, next) =>
   }
 });
 
-router.post("/products", requireRoles(["Owner", "Manager"]), async (req, res, next) => {
+router.post("/products", requireRoles(["Admin", "Manager"]), async (req, res, next) => {
   const product = normalizeProduct(req.body);
   if (!product) return res.status(400).json({ error: "Check the product details and try again." });
   try {
@@ -142,7 +142,7 @@ router.post("/products", requireRoles(["Owner", "Manager"]), async (req, res, ne
   }
 });
 
-router.patch("/products/:productId", requireRoles(["Owner", "Manager"]), async (req, res, next) => {
+router.patch("/products/:productId", requireRoles(["Admin", "Manager"]), async (req, res, next) => {
   const product = normalizeProduct(req.body);
   if (!product) return res.status(400).json({ error: "Check the product details and try again." });
   try {
@@ -156,7 +156,7 @@ router.patch("/products/:productId", requireRoles(["Owner", "Manager"]), async (
   }
 });
 
-router.delete("/products/:productId", requireRoles(["Owner"]), async (req, res, next) => {
+router.delete("/products/:productId", requireRoles(["Admin"]), async (req, res, next) => {
   try {
     const removed = await Product.findOneAndDelete({ productId: req.params.productId });
     if (!removed) return res.status(404).json({ error: "Product not found." });
@@ -166,7 +166,7 @@ router.delete("/products/:productId", requireRoles(["Owner"]), async (req, res, 
   }
 });
 
-router.post("/products/:productId/stock", requireRoles(["Owner", "Manager"]), async (req, res, next) => {
+router.post("/products/:productId/stock", requireRoles(["Admin", "Manager"]), async (req, res, next) => {
   const quantity = Number(req.body?.quantity);
   if (!Number.isInteger(quantity) || quantity <= 0 || quantity > 100000000) {
     return res.status(400).json({ error: "Enter a whole number of units greater than zero." });
@@ -182,23 +182,37 @@ router.post("/products/:productId/stock", requireRoles(["Owner", "Manager"]), as
 
 router.get("/sales", requireRoles(staffRoles), async (req, res, next) => {
   try {
-    const sales = await Sale.find({}).sort({ createdAt: -1 }).limit(500);
-    res.json({
-      sales: sales.map((sale) => ({
+    const [sales, completedOrders] = await Promise.all([
+      Sale.find({}).sort({ createdAt: -1 }).limit(500),
+      Order.find({ status: "Completed" }).sort({ createdAt: -1 }).limit(500)
+    ]);
+    const transactions = [
+      ...sales.map((sale) => ({
         id: String(sale._id),
         date: sale.createdAt,
         customer: sale.customer,
         method: sale.method,
         items: sale.items,
         total: sale.total
+      })),
+      ...completedOrders.map((order) => ({
+        id: `ORDER-${String(order._id)}`,
+        date: order.updatedAt,
+        customer: order.customerName,
+        method: order.paymentMethod,
+        items: order.items,
+        total: order.total
       }))
+    ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 500);
+    res.json({
+      sales: transactions
     });
   } catch (error) {
     next(error);
   }
 });
 
-router.post("/sales/checkout", requireRoles(["Owner", "Staff", "Cashier"]), async (req, res, next) => {
+router.post("/sales/checkout", requireRoles(["Admin", "Staff"]), async (req, res, next) => {
   const requestedItems = req.body?.items;
   const method = req.body?.method;
   if (!["Cash", "QR Payment"].includes(method)) return res.status(400).json({ error: "Choose Cash or QR Payment." });
