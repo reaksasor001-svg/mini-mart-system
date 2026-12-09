@@ -24,21 +24,21 @@ function updateMode() {
   document.querySelector("#modeEyebrow").textContent = setupMode ? "FIRST-TIME SETUP" : signupMode ? "CREATE ACCOUNT" : "WELCOME BACK";
   document.querySelector("#modeTitle").textContent = setupMode ? "Create your store account" : signupMode ? "Create your account" : "Sign in to your store";
   document.querySelector("#modeIntro").textContent = setupMode
-    ? "Set up the Owner account to get started."
+    ? "Set up the Admin account to get started."
     : signupMode
-      ? "Create your own customer account."
+      ? "Create a Customer account to browse products and place orders."
       : "Your shelves are waiting. Let’s get you in.";
-  document.querySelector("#noticeTitle").textContent = setupMode ? "Secure account setup" : signupMode ? "Your customer account" : "Secure sign in";
+  document.querySelector("#noticeTitle").textContent = setupMode ? "Secure account setup" : signupMode ? "Customer account" : "Secure sign in";
   document.querySelector("#noticeText").textContent = setupMode
-    ? "Your password is hashed before it is stored. The first account becomes the store Owner."
+    ? "Your password is hashed before it is stored. The first account becomes the store Admin."
     : signupMode
-      ? "Your account and login are separate from every other customer."
+      ? "Customer accounts can be created here. Store team accounts are created by the Admin or Staff."
       : "Your password is verified by the server and is never stored in your browser.";
   document.querySelector("#loginFooter").textContent = setupMode
-    ? "Your first account will be the store Owner."
+    ? "Your first account will be the store Admin."
     : signupMode
-      ? "Use a different email address for each account."
-      : "Sign in with your Admin, Owner, Manager, Staff, or Customer account.";
+      ? "Store team accounts are managed separately by the Admin or Staff."
+      : "Sign in with your Admin, Manager, Staff, or Customer account.";
   nameField.hidden = !registering;
   nameInput.disabled = !registering;
   nameInput.required = registering;
@@ -46,7 +46,7 @@ function updateMode() {
   confirmInput.disabled = !registering;
   confirmInput.required = registering;
   passwordInput.autocomplete = registering ? "new-password" : "current-password";
-  submitButton.innerHTML = `${setupMode ? "Create owner account" : signupMode ? "Create account" : "Sign in"} <span>→</span>`;
+  submitButton.innerHTML = `${setupMode ? "Create Admin account" : signupMode ? "Create account" : "Sign in"} <span>→</span>`;
   accountSwitch.hidden = setupMode;
   accountSwitchText.textContent = signupMode ? "Already have an account?" : "New to MiniMart?";
   accountSwitchLink.textContent = signupMode ? "Sign in" : "Create an account";
@@ -114,7 +114,7 @@ form.addEventListener("submit", async (event) => {
     passwordInput.focus();
   } finally {
     submitButton.disabled = false;
-    submitButton.innerHTML = `${setupMode ? "Create owner account" : signupMode ? "Create account" : "Sign in"} <span>→</span>`;
+    submitButton.innerHTML = `${setupMode ? "Create Admin account" : signupMode ? "Create account" : "Sign in"} <span>→</span>`;
   }
 });
 
