@@ -339,3 +339,118 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
   .customer-footer{flex-direction:column;gap:7px;padding:18px 15px}
   .customer-toast-root{right:12px;bottom:12px}
 }
+
+/* Customer-facing readability */
+.brand-copy strong{font-size:20px}
+.brand-copy small,
+.catalog-search input,
+.customer-nav .nav-link,
+.eyebrow,
+.shop-hero p:not(.eyebrow),
+.hero-button,
+.page-message,
+.section-intro,
+.category-picker,
+.category-picker select,
+.catalog-result,
+.product-copy>small,
+.product-category,
+.product-stock,
+.add-button,
+.cart-count,
+.cart-line-copy strong,
+.cart-line-copy small,
+.quantity-control span,
+.cart-total,
+.cart-empty strong,
+.cart-empty span,
+.payment-label,
+.payment-choice,
+.delivery-note,
+.qr-payment-preview p,
+.checkout-summary div,
+.checkout-summary .checkout-total,
+.payment-confirmation strong,
+.payment-confirmation p,
+.checkout-button,
+.secure-note,
+.empty-message,
+.orders-link,
+.report-card small,
+.report-card .report-caption,
+.order-main strong,
+.order-main p,
+.order-main small,
+.order-status,
+.customer-footer,
+.customer-modal-head p,
+.customer-form label,
+.customer-form input,
+.customer-form button,
+.customer-toast,
+.hero-note strong,
+.hero-note small,
+.hero-eyebrow-mark,
+.orders-empty strong,
+.orders-empty span{font-size:14px}
+
+.customer-nav .nav-link{height:44px;font-size:15px;font-weight:700}
+.catalog-search input{font-size:15px}
+.brand-copy small{font-size:14px;letter-spacing:.8px}
+.shop-hero .eyebrow,
+.section-heading .eyebrow,
+.panel-heading .eyebrow{font-size:14px}
+.shop-hero p:not(.eyebrow),
+.section-intro,
+.cart-empty span,
+.delivery-note,
+.qr-payment-preview p,
+.payment-confirmation p,
+.order-main p,
+.empty-message,
+.orders-empty span{font-size:16px}
+.hero-button,
+.add-button,
+.payment-choice,
+.checkout-button,
+.customer-form button{min-height:44px;font-size:15px}
+.hero-button{height:44px}
+.shop-hero h1{font-size:clamp(48px,5vw,56px)}
+.section-heading h2,
+.panel-heading h2{font-size:clamp(32px,3vw,40px)}
+.product-copy h3{min-height:44px;font-size:17px;font-weight:700;line-height:1.4}
+.product-price{font-size:19px;font-weight:800}
+.cart-total strong{font-size:20px}
+.order-meta strong{font-size:18px}
+.cart-count{min-width:30px;height:30px;font-size:14px}
+.cart-line-copy strong{font-size:15px}
+.cart-line-copy small,.product-stock{font-size:14px}
+.quantity-control button{height:44px;width:44px;font-size:16px}
+.quantity-control span{font-size:14px}
+.payment-choice{line-height:1.25}
+.customer-modal-head h2{font-size:24px}
+.customer-form input{height:44px}
+.customer-modal-close{min-width:44px;min-height:44px}
+.customer-toast{font-size:14px}
+.hero-eyebrow-mark{font-size:14px}
+
+@media(max-width:1040px){
+  .customer-nav .nav-link{padding:0 7px;font-size:15px}
+}
+@media(max-width:760px){
+  .customer-nav .nav-link{height:44px}
+  .customer-nav .nav-link span{font-size:15px}
+  .shop-hero h1{font-size:48px}
+  .section-heading h2,.panel-heading h2{font-size:32px}
+}
+@media(max-width:540px){
+  .customer-nav .nav-link svg{display:none}
+  .customer-nav .nav-link{padding:0 5px}
+  .customer-nav .nav-link span{font-size:15px}
+  .shop-hero h1{font-size:48px}
+  .shop-hero p:not(.eyebrow){max-width:280px}
+  .product-copy h3{font-size:16px}
+  .product-price{font-size:18px}
+  .payment-methods{grid-template-columns:1fr}
+  .customer-footer{font-size:14px}
+}
